@@ -1,0 +1,10 @@
+{
+  "id": "base64",
+  "name": "Base64 编解码",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "entry": "/plugins/base64/",
+  "permissions": [],
+  "capabilities": ["text"],
+  "description": "文本与 Base64 互转，支持 UTF-8 与 URL Safe 变体"
+}

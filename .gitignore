@@ -1,0 +1,14 @@
+node_modules/
+
+# 运行时状态：由服务启动与自动发现生成，不进版本库
+data/
+
+*.local.json
+.env
+
+# 系统与编辑器杂物
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工作台</title>
+<style>
+  :root {
+    --ink: #1f2328; --muted: #6b7280; --faint: #9aa1ad;
+    --line: #e4e8ee; --accent: #2f6feb; --accent-soft: #eef3fe;
+    --ok: #067647; --bad: #b42318; --hover: #f4f6f9;
+    --side-w: 216px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #fff; color: var(--ink);
+    font: 13px/1.6 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
+
+  #app { display: grid; grid-template-rows: 56px 1fr 28px; height: 100vh; }
+
+  /* ── 顶栏 ── */
+  .top { display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; position: relative;
+    border-bottom: 1px solid #dde3ea;
+    /* 立体感：内侧一道白色高光压在灰线之上，外侧一层极淡投影把顶栏托起来 */
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .95),
+                0 2px 6px -3px rgba(16, 24, 40, .16); }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .logo { display: block; color: #3d4450; }
+  .name { font-size: 15px; font-weight: 500; }
+
+  .conn { display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .conn .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .3; }
+  .conn[data-state="ok"] { color: var(--ok); }
+  .conn[data-state="ok"] .dot { opacity: 1; }
+  .conn[data-state="bad"] { color: var(--bad); }
+  .conn[data-state="bad"] .dot { opacity: 1; }
+
+  /* ── 主体 ── */
+  .layout { display: grid; grid-template-columns: var(--side-w) 1fr;
+    min-height: 0; transition: grid-template-columns .18s ease; }
+  .layout.is-collapsed { --side-w: 52px; }
+
+  .side { padding: 14px 10px; overflow: hidden;
+    border-right: 1px solid rgba(16, 24, 40, .06); display: flex; flex-direction: column; }
+  .side-top { display: flex; align-items: center; gap: 8px; padding: 0 2px 10px; min-height: 24px; }
+  .side-label { font-size: 11px; color: var(--faint); white-space: nowrap; }
+
+  .mini { appearance: none; font: inherit; font-size: 11px; line-height: 1.4;
+    color: var(--muted); background: #fff; border: 1px solid var(--line);
+    border-radius: 6px; padding: 2px 8px; cursor: pointer; white-space: nowrap;
+    transition: border-color .14s, color .14s, background .14s; }
+  .mini:hover { color: var(--ink); border-color: #cfd6df; background: var(--hover); }
+  .mini:active { background: #eef0f4; }
+  .mini:disabled { opacity: .55; cursor: default; }
+
+  .spacer { flex: 1 1 auto; }
+
+  .icon-btn { appearance: none; border: 0; background: transparent;
+    width: 24px; height: 24px; padding: 0; border-radius: 6px; cursor: pointer;
+    color: var(--faint); display: grid; place-items: center; }
+  .icon-btn:hover { background: var(--hover); color: var(--ink); }
+  .icon-btn svg { transition: transform .18s ease; }
+  .layout.is-collapsed .icon-btn svg { transform: rotate(180deg); }
+
+  .plugin-list { list-style: none; margin: 0; padding: 0;
+    display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+  .layout.is-collapsed .side-label,
+  .layout.is-collapsed .mini,
+  .layout.is-collapsed .plugin-list { display: none; }
+  .layout.is-collapsed .side-top { justify-content: center; padding: 0 0 10px; }
+
+  .plugin-btn { width: 100%; display: flex; align-items: baseline; justify-content: space-between;
+    gap: 10px; text-align: left; font: inherit; font-size: 13px; color: var(--ink);
+    background: transparent; border: 0; border-radius: 10px; padding: 9px 12px; cursor: pointer;
+    transition: background .16s ease, padding .16s ease, font-size .16s ease; }
+  .plugin-btn:hover { background: var(--hover); }
+  .plugin-btn[aria-current="true"] {
+    background: var(--accent-soft); color: var(--accent);
+    font-size: 14px; font-weight: 500; padding: 11px 13px;
+  }
+  .plugin-btn:disabled { color: var(--faint); cursor: not-allowed; }
+  .plugin-btn.is-off { color: var(--faint); }
+  .plugin-btn.is-off:hover { color: var(--ink); background: var(--hover); }
+  .plugin-btn.is-off .p-ver { opacity: .75; }
+  .p-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-ver { flex: none; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .plugin-btn[aria-current="true"] .p-ver { color: var(--accent); opacity: .65; }
+
+  /* ── 画布 ── */
+  .canvas { min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+  .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .stage-frame { display: block; width: 100%; border: 0; background: #fff; flex: none; }
+
+  .placeholder { flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px; color: var(--faint); }
+  .placeholder[hidden] { display: none; }
+  .placeholder p { margin: 0; font-size: 13px; }
+  .placeholder.is-error p { color: var(--bad); }
+  .ph-hint { font-size: 12px; color: var(--faint); }
+  .ph-hint[hidden] { display: none; }
+
+  /* ── 底栏 ── */
+  .statusbar { display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 0 20px; border-top: 1px solid var(--line);
+    font-size: 11.5px; color: var(--faint); }
+  .statusbar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2.9" y="2.9" width="8.2" height="8.2" rx="2.4" fill="none"
+              stroke="currentColor" stroke-width="1.4" opacity=".55"/>
+        <rect x="12.9" y="2.9" width="8.2" height="8.2" rx="2.4" fill="none"
+              stroke="currentColor" stroke-width="1.4" opacity=".55"/>
+        <rect x="2.9" y="12.9" width="8.2" height="8.2" rx="2.4" fill="none"
+              stroke="currentColor" stroke-width="1.4" opacity=".55"/>
+        <rect x="12.9" y="12.9" width="8.2" height="8.2" rx="2.4"
+              fill="var(--accent)" stroke="var(--accent)" stroke-width="1.5"/>
+      </svg>
+      <span class="name">工作台</span>
+    </div>
+    <span id="conn" class="conn" data-state="idle">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="conn-text">连接中</span>
+    </span>
+  </header>
+
+  <div id="layout" class="layout">
+    <aside class="side">
+      <div class="side-top">
+        <span class="side-label">插件</span>
+        <button id="reload-btn" class="mini" type="button">刷新</button>
+        <span class="spacer"></span>
+        <button id="side-toggle" class="icon-btn" type="button"
+                aria-expanded="true" aria-controls="plugin-list" title="收起侧栏">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M15 6L9 12L15 18" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+      <ul id="plugin-list" class="plugin-list"></ul>
+    </aside>
+
+    <main class="canvas">
+      <div id="stage" class="stage">
+        <div id="placeholder" class="placeholder">
+          <p id="ph-text">还没有可用的插件</p>
+          <p id="ph-hint" class="ph-hint" hidden></p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="statusbar">
+    <span id="status-event">暂无事件</span>
+    <span>protocol v1</span>
+  </footer>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
