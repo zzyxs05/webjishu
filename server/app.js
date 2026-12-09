@@ -8,6 +8,7 @@
  *
  * 职责边界：REST API + 静态托管 + 数据读写。不得包含任何插件逻辑。
  */
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -96,6 +97,13 @@ export async function buildApp(options = {}) {
         requestId: request.id,
       });
     }
+
+    // SPA 兜底：/plugins/base64、/register 这类客户端路由刷新时也要能进应用，
+    // 否则用户在 F5 之后直接吃一个 404。
+    if (request.method === 'GET' && !request.url.includes('.') && reply.hasFile('index.html')) {
+      return reply.sendFile('index.html');
+    }
+
     return reply.code(404).type('text/plain; charset=utf-8').send('404 Not Found');
   });
 
@@ -114,11 +122,17 @@ export async function buildApp(options = {}) {
   const STATIC_MOUNTS = [
     ['plugins', '/plugins/', false],
     ['contract', '/contract/', false],
-    // shell 挂在根上：/ → shell/index.html
-    ['shell', '/', true],
+    // shell 是 Angular 应用，托管的是构建产物，不是源码
+    ['shell/dist/browser', '/', true],
   ];
 
   for (const [dir, prefix, decorateReply] of STATIC_MOUNTS) {
+    // 壳层构建产物可能还没生成（新克隆的仓库、只跑 npm test 的时候）。
+    // 少挂这一个不影响接口测试，但不能让它把整个应用装配搞崩。
+    if (!existsSync(join(ROOT, dir))) {
+      app.log.warn(`静态目录不存在，已跳过：${dir}（先跑 npm run build）`);
+      continue;
+    }
     await app.register(fastifyStatic, {
       ...staticOptions,
       root: join(ROOT, dir),
