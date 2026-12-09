@@ -30,11 +30,3 @@ export function clampNotify(value) {
 export function hasPermission(granted, permission) {
   return Array.isArray(granted) && granted.includes(permission);
 }
-
-/**
- * 协议主版本比较：不等即拒，不做兼容层（§7.4）。
- * @param {unknown} version
- */
-export function isProtocolCompatible(version) {
-  return version === 1;
-}

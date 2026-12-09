@@ -7,6 +7,8 @@
 import { PROTOCOL_VERSION, LIMITS } from '/contract/messages.js';
 import { clampHeight, clampNotify, hasPermission } from './guard.js';
 
+const encoder = new TextEncoder();
+
 /**
  * @typedef {object} BridgeOptions
  * @property {HTMLIFrameElement} iframe
@@ -45,6 +47,7 @@ export function createBridge(options) {
   }
 
   /**
+   * 成功回包：payload = { status, body }
    * @param {string} requestId
    * @param {number} status
    * @param {unknown} body
@@ -54,8 +57,19 @@ export function createBridge(options) {
   }
 
   /**
+   * 失败回包：payload = { status, error }，不借 body 装错误（protocol.md §4.2）
+   * @param {string} requestId
+   * @param {number} status
+   * @param {string} code
+   * @param {string} message
+   */
+  function replyError(requestId, status, code, message) {
+    send('shell:response', { status, error: { code, message } }, requestId);
+  }
+
+  /**
    * 内核代理：先查能力，再转发。真正的边界在服务端，这里只是第一道闸。
-   * @param {{ requestId?: string, payload?: any }} message
+   * @param {{ requestId?: unknown, payload?: any }} message
    */
   async function proxyRequest(message) {
     const { requestId, payload = {} } = message;
@@ -65,16 +79,16 @@ export function createBridge(options) {
     const path = payload.path;
 
     if (!['GET', 'POST', 'PATCH', 'DELETE'].includes(method)) {
-      reply(requestId, 400, { error: { code: 'VALIDATION_ERROR', message: '不支持的方法' } });
+      replyError(requestId, 400, 'VALIDATION_ERROR', '不支持的方法');
       return;
     }
     if (typeof path !== 'string' || !path.startsWith('/api/')) {
-      reply(requestId, 400, { error: { code: 'VALIDATION_ERROR', message: 'path 必须以 /api/ 开头' } });
+      replyError(requestId, 400, 'VALIDATION_ERROR', 'path 必须以 /api/ 开头');
       return;
     }
     const needed = method === 'GET' ? 'read:api' : 'write:api';
     if (!hasPermission(granted, needed)) {
-      reply(requestId, 403, { error: { code: 'PERMISSION_DENIED', message: `未授予 ${needed}` } });
+      replyError(requestId, 403, 'PERMISSION_DENIED', `未授予 ${needed}`);
       return;
     }
 
@@ -95,9 +109,11 @@ export function createBridge(options) {
           body = text;
         }
       }
+      // 代理只转发：服务端用 4xx 表达的业务失败原样回传，不再包装成 error，
+      // 否则插件分不清"内核没给权限"和"服务端拒绝了这次请求"。
       reply(requestId, res.status, body);
     } catch {
-      reply(requestId, 500, { error: { code: 'INTERNAL_ERROR', message: '内核代理请求失败' } });
+      replyError(requestId, 500, 'INTERNAL_ERROR', '内核代理请求失败');
     }
   }
 
@@ -110,6 +126,13 @@ export function createBridge(options) {
     const data = /** @type {any} */ (event.data);
     if (!data || typeof data !== 'object') return;
     if (data.v !== PROTOCOL_VERSION) return; // 主版本不同 → 忽略
+
+    // 单条消息上限（protocol.md §1）。这条以前只在文档里写着，代码里没人查，
+    // 一个插件上报 2MB 的 resize 就能把内核主线程卡住。
+    if (encoder.encode(JSON.stringify(data)).length > LIMITS.MAX_MESSAGE_BYTES) {
+      onRuntimeError(new Error(`消息超过 ${LIMITS.MAX_MESSAGE_BYTES} 字节，已丢弃`));
+      return;
+    }
 
     switch (data.type) {
       case 'plugin:ready': {
@@ -127,6 +150,7 @@ export function createBridge(options) {
           send('shell:ping');
           missedPings += 1;
           if (missedPings >= 3) {
+            // 不销毁 iframe：长任务可能只是暂时不回话，误杀比漏判贵
             window.clearInterval(pingTimer);
             onRuntimeError(new Error('插件连续 3 次未响应心跳，已标记为不健康'));
           }
@@ -169,9 +193,20 @@ export function createBridge(options) {
     window.removeEventListener('message', handleMessage);
   }
 
+  /**
+   * 通知插件收尾，等满宽限期再放行。
+   * 调用方必须等这个 Promise——立刻摘掉 iframe 的话，500ms 宽限就白设了。
+   * @returns {Promise<void>}
+   */
   function teardown() {
-    if (!destroyed) send('shell:teardown');
-    window.setTimeout(destroy, LIMITS.TEARDOWN_WAIT_MS);
+    if (destroyed) return Promise.resolve();
+    send('shell:teardown');
+    return new Promise((resolve) => {
+      window.setTimeout(() => {
+        destroy();
+        resolve();
+      }, LIMITS.TEARDOWN_WAIT_MS);
+    });
   }
 
   window.addEventListener('message', handleMessage);

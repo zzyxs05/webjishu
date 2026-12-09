@@ -71,6 +71,18 @@
   .layout.is-collapsed .plugin-list { display: none; }
   .layout.is-collapsed .side-top { justify-content: center; padding: 0 0 10px; }
 
+  .plugin-item { position: relative; }
+  .plugin-item.draggable .plugin-btn { cursor: grab; }
+  .plugin-item.draggable .plugin-btn:active { cursor: grabbing; }
+  .plugin-item.dragging { opacity: .4; }
+  .plugin-item.drop-before::before,
+  .plugin-item.drop-after::after {
+    content: ''; position: absolute; left: 6px; right: 6px; height: 2px;
+    background: var(--accent); border-radius: 1px;
+  }
+  .plugin-item.drop-before::before { top: -2px; }
+  .plugin-item.drop-after::after { bottom: -2px; }
+
   .plugin-btn { width: 100%; display: flex; align-items: baseline; justify-content: space-between;
     gap: 10px; text-align: left; font: inherit; font-size: 13px; color: var(--ink);
     background: transparent; border: 0; border-radius: 10px; padding: 9px 12px; cursor: pointer;
