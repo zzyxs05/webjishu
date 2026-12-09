@@ -1,0 +1,10 @@
+{
+  "id": "regex",
+  "name": "正则测试",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "entry": "/plugins/regex/",
+  "permissions": ["storage:local"],
+  "capabilities": ["text"],
+  "description": "实时匹配高亮、分组查看与替换预览，可收藏常用正则"
+}

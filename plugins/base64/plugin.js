@@ -8,7 +8,7 @@
  * 文件结构严格保持 index.html + plugin.js + manifest.json 三个（§4.3）。
  */
 
-import { PROTOCOL_VERSION, LIMITS } from '../../contract/messages.js';
+import { createHost } from '../../contract/runtime.js';
 
 /* ══════════════ 1. 纯函数层：编解码 ══════════════ */
 
@@ -164,84 +164,17 @@ function boot() {
   const alphabetHintEl = $('alphabet-hint');
   const alphabetResetEl = $('alphabet-reset');
 
-  const embedded = window.parent !== window;
-
   /** @type {'encode' | 'decode'} */
   let mode = 'encode';
   /** 已生效的自定义字符表；null 表示用标准表 */
   /** @type {string | null} */
   let customAlphabet = null;
   let debounce = 0;
-  let raf = 0;
-  /** @type {ResizeObserver | null} */
-  let observer = null;
 
-  /* ---------- 协议桥 ---------- */
-
-  /**
-   * 上行消息。非内嵌（独立打开）时静默丢弃，方便脱离内核单独调试。
-   * @param {string} type
-   * @param {Record<string, unknown>} [payload]
-   * @param {string} [requestId]
-   */
-  function post(type, payload = {}, requestId) {
-    if (!embedded) return;
-    /** @type {Record<string, unknown>} */
-    const message = { v: PROTOCOL_VERSION, type, payload };
-    if (requestId) message.requestId = requestId;
-    window.parent.postMessage(message, window.location.origin);
-  }
-
-  function scheduleResize() {
-    if (raf) return;
-    raf = window.requestAnimationFrame(() => {
-      raf = 0;
-      // 注意：不能只量 #app —— body 还有上下 padding，
-      // 少算这几十像素，iframe 里就会冒出滚动条、底部文字被切。
-      const style = window.getComputedStyle(document.body);
-      const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-      const raw = Math.ceil(app.getBoundingClientRect().height + padding);
-      // 内核会再夹一次，这里先自己夹，避免无意义的上报
-      const height = Math.min(LIMITS.MAX_HEIGHT, Math.max(LIMITS.MIN_HEIGHT, raw));
-      post('plugin:resize', { height });
-    });
-  }
-
-  function teardown() {
-    if (observer) {
-      observer.disconnect();
-      observer = null;
-    }
-    window.clearTimeout(debounce);
-    if (raf) {
-      window.cancelAnimationFrame(raf);
-      raf = 0;
-    }
-  }
-
-  window.addEventListener('message', (event) => {
-    if (!embedded) return;
-    // 两条都不能省：只承认父窗口、只认同源
-    if (event.origin !== window.location.origin) return;
-    if (event.source !== window.parent) return;
-
-    const data = /** @type {Record<string, any> | null} */ (event.data);
-    if (!data || typeof data !== 'object') return;
-    if (data.v !== PROTOCOL_VERSION) return; // 主版本不同 → 忽略
-
-    switch (data.type) {
-      case 'shell:init':
-        // 本插件不依赖内核下发的上下文，无需处理
-        break;
-      case 'shell:ping':
-        post('plugin:pong');
-        break;
-      case 'shell:teardown':
-        teardown();
-        break;
-      default:
-        break; // 未知类型一律忽略，不抛异常（向前兼容）
-    }
+  const host = createHost({
+    root: app,
+    // 本插件不依赖内核下发的上下文，onInit 留着不写
+    onTeardown: () => window.clearTimeout(debounce),
   });
 
   /* ---------- 视图 ---------- */
@@ -274,7 +207,7 @@ function boot() {
       const base = err instanceof Error ? err.message : String(err);
       showError(mode === 'decode' && customAlphabet ? `${base}（当前使用自定义字符表）` : base);
     }
-    scheduleResize();
+    host.reportHeight();
   }
 
   function scheduleCompute() {
@@ -337,7 +270,7 @@ function boot() {
   function setCustomOpen(open) {
     customBodyEl.hidden = !open;
     customToggleEl.setAttribute('aria-expanded', String(open));
-    scheduleResize();
+    host.reportHeight();
   }
 
   /* ---------- 事件 ---------- */
@@ -391,14 +324,8 @@ function boot() {
   /* ---------- 启动 ---------- */
 
   alphabetEl.value = STANDARD_ALPHABET;
-  alphabetHintEl.textContent = `标准表 · 64 个字符`;
+  alphabetHintEl.textContent = '标准表 · 64 个字符';
 
-  if (embedded) {
-    observer = new ResizeObserver(scheduleResize);
-    observer.observe(app);
-    // 必须在 3s 内发出，否则内核销毁 iframe（LIMITS.READY_TIMEOUT_MS）
-    post('plugin:ready', { protocolVersion: PROTOCOL_VERSION });
-  }
-
+  host.start(); // 必须在 3s 内发出 plugin:ready，否则内核销毁 iframe
   compute();
 }

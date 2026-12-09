@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSON 格式化</title>
+<style>
+  :root {
+    --bg: #fff; --bg-soft: #f7f8fa; --line: #e3e6ea; --ink: #1f2328;
+    --muted: #6b7280; --accent: #2f6feb; --accent-soft: #eef3fe;
+    --danger: #b42318; --danger-soft: #fef3f2; --ok: #067647;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink);
+    font: 13px/1.6 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; padding: 16px; }
+  #app { max-width: 960px; margin: 0 auto; }
+
+  .hd { margin: 0 0 14px; text-align: center; }
+  h1 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: .2px; }
+
+  .bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .btn { appearance: none; font: inherit; font-size: 12.5px; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 6px 12px; cursor: pointer; transition: border-color .12s, background .12s; }
+  .btn:hover { border-color: #c3c8d0; background: var(--bg-soft); }
+  .btn:active { background: #eef0f4; }
+  .btn.tiny { padding: 3px 9px; font-size: 11.5px; }
+  .btn.primary { color: #fff; background: var(--accent); border-color: var(--accent); }
+  .btn.primary:hover { background: #2a63d4; }
+  .spacer { flex: 1 1 auto; }
+  .field { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+  select { font: inherit; font-size: 12.5px; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; outline: none; }
+  select:focus { border-color: var(--accent); }
+
+  .panes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .pane { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .pane-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pane-hd label { font-size: 12.5px; font-weight: 500; }
+  .right { display: inline-flex; align-items: center; gap: 8px; }
+  .count { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .state { font-size: 11.5px; color: var(--muted); }
+  .state.ok { color: var(--ok); }
+  .state.bad { color: var(--danger); }
+
+  textarea { width: 100%; height: 220px; resize: vertical;
+    font: 12.5px/1.65 ui-monospace, "SFMono-Regular", Consolas, "Microsoft YaHei", monospace;
+    color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; word-break: break-all; }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  textarea::placeholder { color: #a3a9b3; }
+  textarea[readonly] { background: var(--bg-soft); }
+
+  .err { margin: 10px 0 0; padding: 8px 12px; font-size: 12.5px;
+    color: var(--danger); background: var(--danger-soft); border: 1px solid #fbd5d1; border-radius: 8px; }
+  .err[hidden] { display: none; }
+  .tip { margin: 12px 0 0; font-size: 12px; line-height: 1.75; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hd"><h1>JSON 格式化</h1></header>
+
+  <div class="bar">
+    <button id="fmt" class="btn primary" type="button">格式化</button>
+    <button id="min" class="btn" type="button">压缩</button>
+    <button id="sort" class="btn" type="button">排序键</button>
+    <span class="spacer"></span>
+    <span class="field">缩进
+      <select id="indent" aria-label="缩进方式">
+        <option value="2">2 空格</option>
+        <option value="4">4 空格</option>
+        <option value="tab">Tab</option>
+      </select>
+    </span>
+    <button id="clear" class="btn" type="button">清空</button>
+  </div>
+
+  <div class="panes">
+    <div class="pane">
+      <div class="pane-hd">
+        <label for="input">输入</label>
+        <span id="state" class="state">空</span>
+      </div>
+      <textarea id="input" spellcheck="false" placeholder="粘贴 JSON…"></textarea>
+    </div>
+    <div class="pane">
+      <div class="pane-hd">
+        <label for="output">输出</label>
+        <span class="right">
+          <span id="out-count" class="count">0 字符</span>
+          <button id="copy" class="btn tiny" type="button">复制</button>
+        </span>
+      </div>
+      <textarea id="output" readonly spellcheck="false" placeholder="结果会出现在这里"></textarea>
+    </div>
+  </div>
+
+  <p id="error" class="err" role="alert" hidden></p>
+
+  <p class="tip">
+    全部在本地解析，内容不会离开这个页面。超过 2<sup>53</sup> 的整数会丢精度——这是
+    <code>JSON.parse</code> 的固有限制，不是 bug。
+  </p>
+</div>
+<script type="module" src="./plugin.js"></script>
+</body>
+</html>

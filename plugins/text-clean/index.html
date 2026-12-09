@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>格式清洗</title>
+<style>
+  :root {
+    --bg: #fff; --bg-soft: #f7f8fa; --line: #e3e6ea; --ink: #1f2328;
+    --muted: #6b7280; --accent: #2f6feb; --accent-soft: #eef3fe;
+    --danger: #b42318; --danger-soft: #fef3f2; --ok: #067647;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink);
+    font: 13px/1.6 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; padding: 16px; }
+  #app { max-width: 960px; margin: 0 auto; }
+
+  .hd { margin: 0 0 16px; text-align: center; }
+  h1 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: .2px; }
+
+  .hero { text-align: center; margin-bottom: 14px; }
+  .cta {
+    appearance: none; font: inherit; font-size: 14px; font-weight: 500;
+    color: #fff; background: var(--accent); border: 0; border-radius: 10px;
+    padding: 11px 28px; cursor: pointer; letter-spacing: .3px;
+    transition: background .14s, transform .06s;
+  }
+  .cta:hover { background: #2a63d4; }
+  .cta:active { transform: translateY(1px); }
+  .cta:disabled { opacity: .55; cursor: default; transform: none; }
+  .hero-hint { margin: 7px 0 0; font-size: 11.5px; color: var(--muted); }
+
+  .summary {
+    margin: 0 0 12px; padding: 9px 12px; font-size: 12.5px;
+    color: var(--ok); background: #eefaf3; border: 1px solid #b7e4c7; border-radius: 8px;
+  }
+  .summary[hidden] { display: none; }
+  .summary .dim { color: var(--muted); }
+
+  .err { margin: 0 0 12px; padding: 9px 12px; font-size: 12.5px;
+    color: var(--danger); background: var(--danger-soft); border: 1px solid #fbd5d1; border-radius: 8px; }
+  .err[hidden] { display: none; }
+
+  .panes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .pane { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .pane-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pane-hd label { font-size: 12.5px; font-weight: 500; }
+  .right { display: inline-flex; align-items: center; gap: 8px; }
+  .count { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .btn { appearance: none; font: inherit; font-size: 12.5px; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 6px 12px; cursor: pointer; }
+  .btn:hover { border-color: #c3c8d0; background: var(--bg-soft); }
+  .btn.tiny { padding: 3px 9px; font-size: 11.5px; }
+
+  textarea { width: 100%; height: 200px; resize: vertical;
+    font: 12.5px/1.65 ui-monospace, "SFMono-Regular", Consolas, "Microsoft YaHei", monospace;
+    color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; word-break: break-word; white-space: pre-wrap; }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  textarea::placeholder { color: #a3a9b3; }
+  #output { background: var(--bg-soft); }
+
+  .actions { margin-top: 10px; display: flex; gap: 8px; }
+  .actions[hidden] { display: none; }
+
+  .rules { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .rules-hd { appearance: none; display: flex; align-items: center; gap: 6px;
+    background: transparent; border: 0; font: inherit; font-size: 12px; color: var(--muted);
+    padding: 4px 0; cursor: pointer; }
+  .rules-hd:hover { color: var(--ink); }
+  .rules-hd svg { transition: transform .16s ease; }
+  .rules-hd[aria-expanded="true"] svg { transform: rotate(90deg); }
+  .rules-body { padding: 6px 0 2px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .rules-body[hidden] { display: none; }
+  .rule { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink); cursor: pointer; user-select: none; }
+  .rule input { accent-color: var(--accent); margin: 0; }
+  .rule span small { color: var(--muted); }
+
+  .tip { margin: 12px 0 0; font-size: 12px; line-height: 1.75; color: var(--muted); }
+  .tip code { font: 11.5px/1 ui-monospace, Consolas, monospace; background: #f1f3f7;
+    padding: 1px 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hd"><h1>格式清洗</h1></header>
+
+  <div class="hero">
+    <button id="clean" class="cta" type="button">清洗剪贴板</button>
+    <p class="hero-hint">复制任意内容后点这里，剪贴板会被替换为纯文本</p>
+  </div>
+
+  <p id="summary" class="summary" hidden></p>
+  <p id="error" class="err" role="alert" hidden></p>
+
+  <div class="panes">
+    <div class="pane">
+      <div class="pane-hd">
+        <label for="input">原文</label>
+        <span id="in-count" class="count">0 字符</span>
+      </div>
+      <textarea id="input" spellcheck="false" placeholder="读不到剪贴板时，可以在这里按 Ctrl+V 粘贴，再点上面的按钮"></textarea>
+    </div>
+    <div class="pane">
+      <div class="pane-hd">
+        <label for="output">清洗后</label>
+        <span class="right">
+          <span id="out-count" class="count">0 字符</span>
+          <button id="copy" class="btn tiny" type="button">复制</button>
+        </span>
+      </div>
+      <textarea id="output" readonly spellcheck="false" placeholder="结果会出现在这里"></textarea>
+    </div>
+  </div>
+
+  <div id="actions" class="actions" hidden>
+    <button id="undo" class="btn" type="button">撤销（把原文写回剪贴板）</button>
+  </div>
+
+  <section class="rules">
+    <button id="rules-toggle" class="rules-hd" type="button" aria-expanded="false" aria-controls="rules-body">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>清洗规则</span>
+    </button>
+    <div id="rules-body" class="rules-body" hidden>
+      <label class="rule"><input type="checkbox" data-rule="zeroWidth" checked><span>零宽字符</span></label>
+      <label class="rule"><input type="checkbox" data-rule="spaces" checked><span>全角空格 / NBSP</span></label>
+      <label class="rule"><input type="checkbox" data-rule="blank" checked><span>行尾空白与空行</span></label>
+      <label class="rule"><input type="checkbox" data-rule="markdown" checked><span>Markdown 标记</span></label>
+      <label class="rule"><input type="checkbox" data-rule="lineNumbers"><span>行首行号 <small>默认关</small></span></label>
+    </div>
+  </section>
+
+  <p class="tip">
+    写回剪贴板的是<strong>纯文本</strong>，不带 HTML —— 这才是 Word 不再乱版的原因。
+    每次点击都会把当前剪贴板替换掉，需要还原就点「撤销」。
+  </p>
+</div>
+<script type="module" src="./plugin.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "id": "event-log",
+  "name": "插件事件台",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "entry": "/plugins/event-log/",
+  "permissions": ["read:api"],
+  "capabilities": ["dev"],
+  "description": "经内核代理读取运行事件，验证权限协商与请求转发"
+}

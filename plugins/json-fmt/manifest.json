@@ -1,0 +1,10 @@
+{
+  "id": "json-fmt",
+  "name": "JSON 格式化",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "entry": "/plugins/json-fmt/",
+  "permissions": [],
+  "capabilities": ["text"],
+  "description": "格式化、压缩与校验 JSON，错误定位到行列"
+}

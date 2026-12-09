@@ -1,0 +1,10 @@
+{
+  "id": "text-clean",
+  "name": "格式清洗",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "entry": "/plugins/text-clean/",
+  "permissions": [],
+  "capabilities": ["text"],
+  "description": "一键清洗剪贴板：去格式、修空白、剥标记，粘到 Word 不再乱版"
+}
