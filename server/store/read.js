@@ -6,14 +6,23 @@
  * version 不匹配时拒绝继续，不做静默兼容。
  */
 import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** 当前数据格式版本 */
 export const DATA_VERSION = 1;
 
-export const DATA_DIR = fileURLToPath(new URL('../../data/', import.meta.url));
-export const PLUGINS_FILE = fileURLToPath(new URL('../../data/plugins.json', import.meta.url));
-export const EVENTS_FILE = fileURLToPath(new URL('../../data/events.json', import.meta.url));
+/**
+ * 数据目录。默认是仓库下的 data/；设置 WB_DATA_DIR 可指到别处。
+ * 这个环境变量是给测试用的：inject 测试要能在一个干净的临时目录里跑，
+ * 而不是每次都把开发时攒的 data/ 搅乱。
+ */
+const DATA_DIR = process.env.WB_DATA_DIR
+  ? resolve(process.env.WB_DATA_DIR)
+  : fileURLToPath(new URL('../../data/', import.meta.url));
+
+export const PLUGINS_FILE = resolve(DATA_DIR, 'plugins.json');
+export const EVENTS_FILE = resolve(DATA_DIR, 'events.json');
 
 /** @typedef {{ version: number, items: any[] }} DataFile */
 

@@ -1,6 +1,7 @@
 // @ts-check
 import { EVENTS_FILE, readData } from '../store/read.js';
 import { EVENTS } from '../../contract/messages.js';
+import { errorSchema, eventListSchema } from '../schemas.js';
 
 const TYPE_VALUES = Object.values(EVENTS);
 
@@ -19,6 +20,7 @@ export default async function eventsRoutes(app) {
             limit: { type: 'integer', minimum: 1, maximum: 200, default: 50 },
           },
         },
+        response: { 200: eventListSchema, 400: errorSchema },
       },
     },
     async (request) => {
