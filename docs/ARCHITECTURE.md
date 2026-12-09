@@ -99,7 +99,7 @@ OpenAPI 工具链、API Gateway / 服务网格。
 | 校验 | JSON Schema（Fastify 内置 ajv） | 输入用 request schema，输出用 response schema |
 | 静态资源 | `@fastify/static` | 内核与插件同源托管 |
 | 日志 | Fastify 内置 pino | 结构化 JSON |
-| 前端 | 无框架、原生 ES Modules | 理由见 D-01 |
+| 前端 | Angular 22（壳层） | Standalone + Signal + Router + HttpClient + Signal Forms；插件仍是无构建的独立页面 |
 | 存储 | 文件系统 JSON | `data/*.json`，无数据库、无 ORM |
 | 测试 | `node:test` + `node:assert/strict` | 接口测试用 `fastify.inject()` |
 
@@ -139,10 +139,19 @@ webjishu/
 │  ├─ validate.js              清单校验器（内核侧）
 │  ├─ runtime.js               插件侧运行时（信封、心跳、高度、请求代理）
 │  └─ protocol.md              消息协议说明
-├─ shell/
-│  ├─ index.html               内核唯一入口
-│  ├─ app.js                   启动与装配
-│  └─ core/{registry,loader,bridge,guard}.js
+├─ shell/                      Angular 应用（壳层）
+│  ├─ index.html               构建入口模板
+│  ├─ styles.css               全局样式
+│  ├─ app/
+│  │  ├─ main.ts               bootstrapApplication
+│  │  ├─ app.ts                根组件：顶栏 + 侧栏 + router-outlet + 底栏
+│  │  ├─ app.routes.ts         / 、/view/:id 、/register
+│  │  ├─ core/bridge.ts        postMessage 桥（协议实现，只有这一份）
+│  │  ├─ components/plugin-list.ts   侧栏列表（input / output）
+│  │  ├─ pages/stage.ts        画布：按路由参数装载插件
+│  │  ├─ pages/register.ts     Signal Form 注册插件
+│  │  └─ services/{plugin.service,shell-state}.ts
+│  └─ dist/browser/            构建产物，由 Fastify 托管（不提交）
 ├─ server/
 │  ├─ app.js                   buildApp()：装配，不监听端口
 │  ├─ server.js                进程入口：扫描插件、监听、处理信号
@@ -558,12 +567,19 @@ Fastify 内置 pino，每行一条 JSON。路由里优先用 `request.log`，
 
 ## 13. 待确认项
 
-| 编号 | 问题 | 影响 | 默认方案 |
-|---|---|---|---|
-| **D-01** | 课程技术路线指定 Angular + Fastify + TypeScript（第一章 P32），本项目前端是否必须用 Angular？ | 决定 `shell/` 的实现形态；不影响 `contract/` 与 `plugins/` | 暂用原生 ES Modules。若必须 Angular，改造点仅限外壳三处：路由容器、消息桥、静态托管路径 |
+| 编号 | 问题 | 状态 |
+|---|---|---|
+| **D-01** | 课程技术路线指定 Angular + Fastify + TypeScript（第一章 P32），本项目前端是否必须用 Angular？ | **已关闭**。`shell/` 已用 Angular 22 重写，插件仍是无构建的独立页面 |
 
-D-01 是本项目唯一允许阻塞进度的未决事项。第六章 P63 的"实践 8"要求 Angular 调用 Fastify，
-这一项没关掉，实践 8 就做不了。
+关闭方式按原默认方案执行：只改外壳三处——路由容器、消息桥、静态托管路径。
+`contract/` 与 `plugins/` 一行未动，插件的零构建前提保住了。
+
+顺带解决了两个问题：第六章"实践 8"要求的 Angular 调用 Fastify 现在可以做；
+第五章要求的 Router / Service / HttpClient / Signal Forms / 四种请求状态也都落到了实处。
+
+**仍然存在的分歧**：壳层现在需要构建步骤（`npm run build`），
+这与"零构建"的初衷相反。折中点是只让壳层有构建，插件保持零构建——
+插件是外部页面，本来就不该依赖宿主的工具链。
 
 ---
 

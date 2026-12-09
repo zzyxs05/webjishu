@@ -8,17 +8,20 @@
 
 ```bash
 npm install
+npm run build     # 壳层是 Angular 应用，需要先构建
 npm start
 ```
 
 打开 http://127.0.0.1:3000/ 。需要 Node.js 24 LTS。
+
+改壳层代码后要重新 `npm run build`；改插件或服务端代码只需要重启服务。
 
 ## 现在有什么
 
 | 层 | 内容 |
 |---|---|
 | 契约 `contract/` | 清单 JSON Schema、校验器、协议版本判定、消息常量、插件侧运行时 |
-| 内核 `shell/` | 清单拉取、iframe 装载、postMessage 桥、3 秒就绪超时、心跳、故障隔离 |
+| 内核 `shell/` | Angular 22 应用：Router 管理视图、Signal 表达状态、HttpClient 走契约；iframe 装载、postMessage 桥、3 秒就绪超时、心跳、故障隔离 |
 | 服务端 `server/` | 8 个 REST 接口、请求与响应双向 Schema、统一错误模型、原子写 + 串行队列、启动时插件自动发现 |
 | 插件 `plugins/` | `base64` 编解码 · `json-fmt` JSON 格式化 · `timestamp` 时间戳 · `text-clean` 格式清洗 · `regex` 正则测试 · `event-log` 事件台 |
 | 测试 `tests/` | 66 条：契约坏样例、编解码往返、业务规则、存储层并发、8 个接口的成功与错误路径 |
@@ -27,7 +30,7 @@ npm start
 
 ```
 ├─ contract/     契约：schema、消息常量、校验器、版本判定、运行时、protocol.md
-├─ shell/        内核：index.html + app.js + core/{registry,loader,bridge,guard}
+├─ shell/        内核：Angular 应用（app/ 源码 + dist/ 构建产物）
 ├─ server/       app.js（装配）+ server.js（监听）+ routes/ + services/ + store/ + schemas.js
 ├─ plugins/      插件目录，一个插件一个子目录
 ├─ tests/        node:test 用例
@@ -81,7 +84,8 @@ await host.request('/api/events');   // 经内核代理访问接口
 
 - **Node.js 24 LTS + Fastify 5**，原生 ES Modules，无 TypeScript 编译产物
   （类型靠 JSDoc + `tsc --checkJs`）
-- **前端零框架、零构建**：插件是同源 `<iframe>` 里的独立页面
+- **壳层 Angular 22**：Standalone + Signal + Router + HttpClient + Signal Forms，有构建步骤
+- **插件零框架、零构建**：同源 `<iframe>` 里的独立页面，不依赖宿主的工具链
 - **无数据库**：`data/*.json`，临时文件 + rename 原子替换，单进程串行写队列
 - **生产依赖 2 个**：`fastify`、`@fastify/static`
 
@@ -117,9 +121,8 @@ npm test
 
 写在前面比被问到再解释要好：
 
-- **前端不是 Angular。** 课程技术路线指定 Angular + Fastify + TypeScript，本项目用了原生
-  ES Modules。理由是插件沙箱要求零构建。详见 `docs/ARCHITECTURE.md` §13 的 D-01。
-  第六章"实践 8"要求 Angular 调用 Fastify，这一项没解决就做不了。
+- **壳层需要构建。** 壳层是 Angular 应用，改代码后要 `npm run build`；插件和后端不用。
+  这是为了对齐课程技术路线（D-01）付出的代价，详见 `docs/ARCHITECTURE.md` §13。
 - **没有数据库。** 存储是 JSON 文件 + 串行写队列，够当前规模用，但没有事务、没有索引。
 - **没有自动备份。** `data/` 误删只能手工恢复。
 - **插件权限不是安全边界。** 同源 iframe 拦不住插件直接 `fetch`。真正的边界在服务端。

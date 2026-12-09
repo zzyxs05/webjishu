@@ -233,10 +233,16 @@
 
 | URL | 实际文件 |
 |---|---|
-| `/` | `shell/index.html` |
-| `/shell/*` | `shell/` |
-| `/plugins/<id>/` | `plugins/<id>/index.html` |
+| `/` | `shell/dist/browser/index.html`（Angular 构建产物） |
+| `/view/:id`、`/register` | 同上，客户端路由由 SPA 兜底返回 index.html |
+| `/plugins/<id>/` | `plugins/<id>/index.html`（插件页面，无构建） |
 | `/contract/*` | `contract/`（插件需要 import `messages.js` 与 `runtime.js`） |
+
+壳层是 Angular 应用，托管的是 `shell/dist/browser/`。构建产物缺失时这一处静态挂载会被跳过
+并记一条 warn，接口与插件不受影响（`npm test` 因此不需要先构建）。
+
+**壳层路由刻意避开 `/plugins/` 前缀**：插件页面托管在 `/plugins/<id>/`，两者只差一个尾斜杠，
+撞在一起的话将来改静态托管行为就会把壳层路由吃掉。所以壳层用 `/view/:id`。
 
 **这就是 manifest 的 `entry` 必须以 `/` 结尾的原因**：它指向目录而非文件。
 写成 `/plugins/base64/index.html` 会被校验拒绝——这是刻意设计，保证入口恒为目录，
