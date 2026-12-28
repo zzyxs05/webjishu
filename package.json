@@ -9,8 +9,9 @@
   },
   "scripts": {
     "start": "node server/server.js",
-    "build": "ng build",
-    "build:dev": "ng build --configuration development",
+    "build": "ng build && npm run build:css",
+    "build:dev": "ng build --configuration development && npm run build:css",
+    "build:css": "tailwindcss -i plugins/tailwind.src.css -o plugins/tailwind.css --minify",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
@@ -26,6 +27,9 @@
   "devDependencies": {
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "@tailwindcss/postcss": "^4.3.5",
+    "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3"
   }
 }

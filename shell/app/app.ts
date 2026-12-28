@@ -3,6 +3,7 @@
  *
  * 侧栏的插件列表是唯一的数据请求点，loading / error / success 三态都在这里表达；
  * 画布交给路由，Stage 组件自己管装载状态。
+ * 样式全部使用 Tailwind 工具类，设计令牌见 design-tokens.css。
  */
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet, NavigationEnd } from '@angular/router';
@@ -17,59 +18,162 @@ import { PluginList } from './components/plugin-list';
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, PluginList],
   template: `
-    <div id="app">
-      <header class="top">
-        <div class="top-start">
-          <button class="menu-btn" type="button" aria-label="打开插件列表"
-                  aria-controls="plugin-side" [attr.aria-expanded]="shell.drawerOpen()"
-                  (click)="shell.toggleDrawer()">
+    <div id="app" class="grid h-dvh grid-rows-[56px_1fr_30px]">
+      <header
+        class="flex items-center justify-between gap-4 bg-top px-5 text-top-ink max-md:gap-2.5 max-md:px-3.5"
+      >
+        <div class="flex min-w-0 items-center gap-2.5">
+          <button
+            class="hidden size-9 flex-none place-items-center rounded-lg text-top-ink transition-colors hover:bg-white/10 focus-visible:outline-[#8fb3ff] max-md:grid"
+            type="button"
+            aria-label="打开插件列表"
+            aria-controls="plugin-side"
+            [attr.aria-expanded]="shell.drawerOpen()"
+            (click)="shell.toggleDrawer()"
+          >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8"
-                    stroke-linecap="round"/>
+              <path
+                d="M4 7h16M4 12h16M4 17h16"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
             </svg>
           </button>
-          <a class="brand" routerLink="/" aria-label="工作台首页">
-            <svg class="logo" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2.9" y="2.9" width="8.2" height="8.2" rx="2.4" fill="none"
-                    stroke="currentColor" stroke-width="1.4" opacity=".55"/>
-              <rect x="12.9" y="2.9" width="8.2" height="8.2" rx="2.4" fill="none"
-                    stroke="currentColor" stroke-width="1.4" opacity=".55"/>
-              <rect x="2.9" y="12.9" width="8.2" height="8.2" rx="2.4" fill="none"
-                    stroke="currentColor" stroke-width="1.4" opacity=".55"/>
-              <rect x="12.9" y="12.9" width="8.2" height="8.2" rx="2.4" fill="#5b93ff"/>
+          <a
+            class="inline-flex items-center gap-2.5 text-inherit no-underline focus-visible:rounded focus-visible:outline-offset-4 focus-visible:outline-[#8fb3ff]"
+            routerLink="/"
+            aria-label="工作台首页"
+          >
+            <svg class="block flex-none" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <rect
+                x="2.9"
+                y="2.9"
+                width="8.2"
+                height="8.2"
+                rx="2.4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                opacity=".55"
+              />
+              <rect
+                x="12.9"
+                y="2.9"
+                width="8.2"
+                height="8.2"
+                rx="2.4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                opacity=".55"
+              />
+              <rect
+                x="2.9"
+                y="12.9"
+                width="8.2"
+                height="8.2"
+                rx="2.4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                opacity=".55"
+              />
+              <rect x="12.9" y="12.9" width="8.2" height="8.2" rx="2.4" fill="#5b93ff" />
             </svg>
-            <span class="name">工作台</span>
+            <span class="whitespace-nowrap text-[17px] font-semibold tracking-[.01em]">工作台</span>
           </a>
         </div>
-        <span class="conn" [attr.data-state]="connState()">
-          <span class="dot" aria-hidden="true"></span>
+        <span
+          class="inline-flex flex-none items-center gap-[7px] whitespace-nowrap text-sm tabular-nums"
+          [class]="connState() === 'bad' ? 'text-[#ffb4a8]' : 'text-top-muted'"
+        >
+          <span
+            class="size-[7px] rounded-full"
+            [class]="
+              connState() === 'ok'
+                ? 'bg-[#4ade80] opacity-100'
+                : connState() === 'bad'
+                  ? 'bg-[#ff8a7a] opacity-100'
+                  : 'bg-current opacity-55'
+            "
+            aria-hidden="true"
+          ></span>
           <span>{{ connText() }}</span>
         </span>
       </header>
 
-      <div class="layout" [class.is-collapsed]="shell.collapsed()" [class.is-drawer-open]="shell.drawerOpen()">
-        <div class="scrim" (click)="shell.closeDrawer()" aria-hidden="true"></div>
+      <div
+        class="relative grid min-h-0 grid-cols-[232px_minmax(0,1fr)] max-md:grid-cols-1"
+        [class]="shell.collapsed() ? 'md:grid-cols-[56px_minmax(0,1fr)]' : ''"
+      >
+        <div
+          class="fixed inset-x-0 top-14 bottom-[30px] z-[35] hidden bg-[rgba(10,15,24,.45)] transition-opacity duration-200 max-md:block"
+          [class]="shell.drawerOpen() ? 'opacity-100' : 'pointer-events-none opacity-0'"
+          (click)="shell.closeDrawer()"
+          aria-hidden="true"
+        ></div>
 
-        <aside class="side" id="plugin-side" aria-label="插件">
-          <div class="side-top">
-            <span class="side-label">插件</span>
-            <button class="side-refresh" type="button" [disabled]="loading()" (click)="refresh()">刷新</button>
-            <button class="icon-btn collapse-btn" type="button" [attr.aria-expanded]="!shell.collapsed()"
-                    [title]="shell.collapsed() ? '展开侧栏' : '收起侧栏'" (click)="shell.toggleCollapsed()">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M15 6L9 12L15 18" stroke="currentColor" stroke-width="1.8"
-                      stroke-linecap="round" stroke-linejoin="round"/>
+        <aside
+          id="plugin-side"
+          class="flex min-h-0 flex-col gap-2.5 overflow-hidden border-r border-line bg-side px-2.5 py-3.5 max-md:fixed max-md:top-14 max-md:bottom-[30px] max-md:left-0 max-md:z-40 max-md:w-[min(82vw,300px)] max-md:overflow-y-auto max-md:px-3 max-md:shadow-[8px_0_28px_rgba(10,15,24,.2)] max-md:transition-transform"
+          [class]="shell.drawerOpen() ? 'max-md:translate-x-0' : 'max-md:-translate-x-full'"
+          aria-label="插件"
+        >
+          <div
+            class="flex min-h-7 items-center gap-1.5 px-1"
+            [class]="shell.collapsed() ? 'md:justify-center md:px-0' : ''"
+          >
+            <span
+              class="flex-1 whitespace-nowrap text-sm font-semibold text-ink"
+              [class]="shell.collapsed() ? 'md:hidden' : ''"
+              >插件</span
+            >
+            <button
+              class="rounded-md px-2 py-1 text-sm text-muted transition-colors hover:bg-hover hover:text-ink disabled:cursor-default disabled:opacity-55"
+              [class]="shell.collapsed() ? 'md:hidden' : ''"
+              type="button"
+              [disabled]="loading()"
+              (click)="refresh()"
+            >
+              刷新
+            </button>
+            <button
+              class="grid size-7 flex-none place-items-center rounded-md text-faint transition-colors hover:bg-hover hover:text-ink max-md:hidden"
+              type="button"
+              [attr.aria-expanded]="!shell.collapsed()"
+              [title]="shell.collapsed() ? '展开侧栏' : '收起侧栏'"
+              (click)="shell.toggleCollapsed()"
+            >
+              <svg
+                class="size-3.5 transition-transform"
+                [class]="shell.collapsed() ? 'rotate-180' : ''"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M15 6L9 12L15 18"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
               </svg>
             </button>
           </div>
 
           @if (error(); as message) {
-            <p class="side-error">{{ message }}</p>
+            <p class="m-0 rounded-lg bg-bad-soft px-2.5 py-2 text-sm text-bad">{{ message }}</p>
           } @else {
             @if (actionError(); as message) {
-              <p class="side-error" role="alert">{{ message }}</p>
+              <p class="m-0 rounded-lg bg-bad-soft px-2.5 py-2 text-sm text-bad" role="alert">
+                {{ message }}
+              </p>
             }
             <app-plugin-list
+              class="flex min-h-0 flex-1 flex-col"
+              [class]="shell.collapsed() ? 'md:hidden' : ''"
               [plugins]="plugins()"
               [activeId]="shell.activeId()"
               [order]="shell.order()"
@@ -78,26 +182,39 @@ import { PluginList } from './components/plugin-list';
             />
           }
 
-          <div class="side-foot">
-            <a class="side-link" routerLink="/register" routerLinkActive="is-active"
-               (click)="shell.closeDrawer()">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8"
-                      stroke-linecap="round"/>
+          <div
+            class="flex-none border-t border-line pt-2"
+            [class]="shell.collapsed() ? 'md:hidden' : ''"
+          >
+            <a
+              class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-body text-muted transition-colors hover:bg-hover hover:text-ink"
+              routerLink="/register"
+              routerLinkActive="bg-accent-soft font-semibold text-accent-ink shadow-[inset_3px_0_0_var(--color-accent)]"
+              (click)="shell.closeDrawer()"
+            >
+              <svg class="size-3.5 flex-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 5v14M5 12h14"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
               </svg>
               <span>注册插件</span>
             </a>
           </div>
         </aside>
 
-        <main class="canvas">
+        <main class="flex min-h-0 flex-col overflow-auto bg-bg">
           <router-outlet />
         </main>
       </div>
 
-      <footer class="statusbar">
-        <span>{{ statusText() }}</span>
-        <span class="status-meta">{{ statusMeta() }}</span>
+      <footer
+        class="flex items-center justify-between gap-3 border-t border-line bg-side px-5 text-sm text-faint max-md:px-3.5"
+      >
+        <span class="overflow-hidden text-ellipsis whitespace-nowrap">{{ statusText() }}</span>
+        <span class="flex-none tabular-nums">{{ statusMeta() }}</span>
       </footer>
     </div>
   `,

@@ -4,55 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>格式清洗</title>
-<link rel="stylesheet" href="/plugins/plugin-base.css">
-<style>
-  .hero { margin: 0 0 14px; }
-  .cta {
-    appearance: none; font: inherit; font-size: var(--text-body); font-weight: 600;
-    color: #fff; background: var(--accent); border: 0; border-radius: 8px;
-    padding: 10px 22px; cursor: pointer;
-    transition: background-color var(--dur) var(--ease), transform var(--dur) var(--ease);
-  }
-  .cta:hover { background: var(--accent-ink); }
-  .cta:active { transform: translateY(1px); }
-  .cta:disabled { opacity: .55; cursor: default; transform: none; }
-  .hero-hint { margin: 8px 0 0; font-size: var(--text-sm); color: var(--muted); }
-
-  .summary {
-    margin: 0 0 12px; padding: 9px 12px; font-size: var(--text-sm);
-    color: var(--ok); background: var(--ok-soft); border: 1px solid #b7e4c7; border-radius: 8px;
-  }
-  .summary[hidden] { display: none; }
-  .summary .dim { color: var(--muted); }
-  .err { margin: 0 0 12px; }
-
-  textarea { height: 200px; }
-  #output { background: var(--bg-soft); }
-
-  .actions { margin-top: 10px; display: flex; gap: 8px; }
-  .actions[hidden] { display: none; }
-
-  .rules { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 8px; }
-  .rules-hd {
-    appearance: none; display: flex; align-items: center; gap: 6px;
-    background: transparent; border: 0; font: inherit; font-size: var(--text-sm); color: var(--muted);
-    padding: 4px 0; cursor: pointer;
-    transition: color var(--dur) var(--ease);
-  }
-  .rules-hd:hover { color: var(--ink); }
-  .rules-hd svg { transition: transform var(--dur) var(--ease); flex: none; }
-  .rules-hd[aria-expanded="true"] svg { transform: rotate(90deg); }
-  .rules-body { padding: 6px 0 2px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
-  .rules-body[hidden] { display: none; }
-  .rule {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: var(--text-sm); color: var(--ink); cursor: pointer; user-select: none;
-  }
-  .rule input { accent-color: var(--accent); margin: 0; }
-  .rule span small { font-size: var(--text-sm); color: var(--muted); }
-</style>
+<link rel="stylesheet" href="/plugins/tailwind.css">
 </head>
-<body>
+<body class="plugin-text-clean">
 <div id="app">
   <header class="hd"><h1>格式清洗</h1></header>
 

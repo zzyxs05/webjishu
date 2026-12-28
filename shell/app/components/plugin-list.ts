@@ -4,6 +4,7 @@
  * 输入：插件数组、当前选中 id。
  * 输出：选中事件、重排事件。
  * 组件自己不请求数据，也不改父组件的状态——点一下只往外发一个 id。
+ * 样式全部使用 Tailwind 工具类；条件类名在 TS 里拼成完整字面量，便于 Tailwind 扫描。
  */
 import { Component, computed, input, output, signal } from '@angular/core';
 import { PluginRecord } from '../services/plugin.service';
@@ -11,14 +12,11 @@ import { PluginRecord } from '../services/plugin.service';
 @Component({
   selector: 'app-plugin-list',
   template: `
-    <ul class="plugin-list">
+    <ul class="m-0 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-auto p-0">
       @for (row of sorted(); track row.id) {
         <li
-          class="plugin-item"
-          [class.draggable]="row.state !== 'error'"
-          [class.dragging]="draggingId() === row.id"
-          [class.drop-before]="dropTarget()?.id === row.id && dropTarget()?.after === false"
-          [class.drop-after]="dropTarget()?.id === row.id && dropTarget()?.after === true"
+          class="relative"
+          [class]="itemClass(row)"
           [attr.draggable]="row.state !== 'error'"
           (dragstart)="onDragStart($event, row.id)"
           (dragend)="onDragEnd()"
@@ -27,20 +25,24 @@ import { PluginRecord } from '../services/plugin.service';
         >
           <button
             type="button"
-            class="plugin-btn"
-            [class.is-off]="!row.enabled"
+            class="flex w-full items-center justify-between gap-2.5 rounded-lg border-0 bg-transparent px-2.5 py-2 text-left text-body text-ink transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-transparent"
+            [class]="buttonClass(row)"
             [attr.aria-current]="row.id === activeId()"
             [disabled]="row.state === 'error'"
             [title]="titleOf(row)"
             (click)="onClick(row)"
             (keydown)="onKeydown($event, row.id)"
           >
-            <span class="p-name">{{ row.manifest.name }}</span>
-            <span class="p-ver">{{ row.state === 'error' ? '异常' : 'v' + row.manifest.version }}</span>
+            <span class="truncate">{{ row.manifest.name }}</span>
+            <span
+              class="flex-none text-sm font-normal tabular-nums"
+              [class]="row.id === activeId() ? 'text-accent-ink' : 'text-faint'"
+              >{{ row.state === 'error' ? '异常' : 'v' + row.manifest.version }}</span
+            >
           </button>
         </li>
       } @empty {
-        <li class="plugin-item"><span class="plugin-empty">还没有插件</span></li>
+        <li class="relative"><span class="block px-2.5 py-2 text-sm text-faint">还没有插件</span></li>
       }
     </ul>
   `,
@@ -70,6 +72,33 @@ export class PluginList {
 
   /** 拖拽结束后浏览器仍可能补发 click，用它挡掉 */
   private suppressClickUntil = 0;
+
+  itemClass(row: PluginRecord): string {
+    const target = this.dropTarget();
+    const classes: string[] = [];
+    if (this.draggingId() === row.id) classes.push('opacity-45');
+    if (target?.id === row.id && target.after === false) {
+      classes.push(
+        "before:absolute before:-top-0.5 before:right-1.5 before:left-1.5 before:h-0.5 before:rounded-sm before:bg-accent before:content-['']",
+      );
+    }
+    if (target?.id === row.id && target.after === true) {
+      classes.push(
+        "after:absolute after:-bottom-0.5 after:right-1.5 after:left-1.5 after:h-0.5 after:rounded-sm after:bg-accent after:content-['']",
+      );
+    }
+    return classes.join(' ');
+  }
+
+  buttonClass(row: PluginRecord): string {
+    const classes: string[] = [];
+    if (row.state !== 'error') classes.push('cursor-grab active:cursor-grabbing');
+    if (!row.enabled) classes.push('text-muted hover:text-ink');
+    if (row.id === this.activeId()) {
+      classes.push('bg-accent-soft font-semibold text-accent-ink shadow-[inset_3px_0_0_var(--color-accent)]');
+    }
+    return classes.join(' ');
+  }
 
   titleOf(row: PluginRecord): string {
     if (row.state === 'error') return '该插件处于 error 状态，需先移除后重新注册';

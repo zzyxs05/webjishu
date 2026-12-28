@@ -2,11 +2,15 @@
 
 | | |
 |---|---|
-| 版本 | v2.0 |
-| 日期 | 2026-12-09 |
+| 版本 | v2.1 |
+| 日期 | 2026-12-28 |
 | 状态 | 生效 |
 | 变更方式 | 只能通过 `docs/adr/` 改，不能直接改正文 |
 
+> v2.1（ADR-0003）：引入 Tailwind CSS 4 作为样式体系——壳层模板改用工具类，
+> 插件语义类改为 `@apply` + Tailwind CLI 预编译产物，设计令牌集中到 `design-tokens.css`；
+> 同时解除"禁止 CSS 框架"的约束。
+>
 > v2.0 相比 v1.1 的变化：按第六章（Fastify）补齐了输出契约与应用构建分离；
 > 把协议运行时下沉到 `contract/runtime.js`；删掉了原先大量"必须/不得/违反即回退"
 > 的条款——那些条款没有一条被真正执行过，留着只是让文档看起来像规格书。
@@ -100,13 +104,15 @@ OpenAPI 工具链、API Gateway / 服务网格。
 | 静态资源 | `@fastify/static` | 内核与插件同源托管 |
 | 日志 | Fastify 内置 pino | 结构化 JSON |
 | 前端 | Angular 22（壳层） | Standalone + Signal + Router + HttpClient + Signal Forms；插件仍是无构建的独立页面 |
+| 样式 | Tailwind CSS 4 | 壳层模板直接写工具类（`@tailwindcss/postcss` 构建）；插件用 `@apply` 语义类，由 Tailwind CLI 编译为 `plugins/tailwind.css`；设计令牌集中在根目录 `design-tokens.css` |
 | 存储 | 文件系统 JSON | `data/*.json`，无数据库、无 ORM |
 | 测试 | `node:test` + `node:assert/strict` | 接口测试用 `fastify.inject()` |
 
 **依赖预算**：生产依赖上限 5 个，当前 2 个（`fastify`、`@fastify/static`）。
-devDependencies 仅保留壳层构建所需的 `@angular/cli`、`@angular/build`、`typescript`；
-禁止引入 UI 组件库、CSS 框架、数据库客户端、外部 CDN。壳层构建链不得扩散到插件——
-插件保持零构建。
+devDependencies 保留壳层构建所需的 `@angular/cli`、`@angular/build`、`typescript`，
+以及样式框架 Tailwind CSS 的工具链（`tailwindcss`、`@tailwindcss/postcss`、`@tailwindcss/cli`）；
+禁止引入 UI 组件库、数据库客户端、外部 CDN。壳层构建链不扩散到插件：插件页面本身不跑构建，
+只共用一份预编译的 `plugins/tailwind.css`（`npm run build:css` 生成）。
 
 ---
 
@@ -134,6 +140,8 @@ plugins ──▶ contract ◀── shell ──▶ server(HTTP)
 
 ```
 webjishu/
+├─ design-tokens.css           设计令牌：Tailwind @theme（壳层与插件共用）
+├─ .postcssrc.json             Angular 构建的 PostCSS 配置（@tailwindcss/postcss）
 ├─ contract/
 │  ├─ manifest.schema.json     清单的 JSON Schema
 │  ├─ messages.js              消息类型、权限、边界值、错误码
@@ -143,7 +151,7 @@ webjishu/
 │  └─ protocol.md              消息协议说明
 ├─ shell/                      Angular 应用（壳层）
 │  ├─ index.html               构建入口模板
-│  ├─ styles.css               全局样式
+│  ├─ styles.css               Tailwind 入口（@import + 全局基线）
 │  ├─ app/
 │  │  ├─ main.ts               bootstrapApplication
 │  │  ├─ app.config.ts         zoneless、Router、HttpClient 配置
@@ -167,7 +175,8 @@ webjishu/
 │  ├─ services/plugins.js      业务规则（状态机、唯一性、协议判定）
 │  └─ store/{read,write}.js    数据访问（Repository 角色）
 ├─ plugins/
-│  ├─ plugin-base.css          插件共享基础样式
+│  ├─ tailwind.src.css         插件样式源（Tailwind @apply 语义类 + 令牌引用）
+│  ├─ tailwind.css             插件共享编译产物（npm run build:css 生成，提交）
 │  └─ {base64,event-log,json-fmt,regex,text-clean,timestamp}/
 ├─ tests/{contract,service,store,api}.test.js
 ├─ docs/{ARCHITECTURE.md,api-contract.md,framework-comparison.md,adr/}
@@ -584,9 +593,9 @@ Fastify 内置 pino，每行一条 JSON。路由里优先用 `request.log`，
 顺带解决了两个问题：第六章"实践 8"要求的 Angular 调用 Fastify 现在可以做；
 第五章要求的 Router / Service / HttpClient / Signal Forms / 四种请求状态也都落到了实处。
 
-**仍然存在的分歧**：壳层现在需要构建步骤（`npm run build`），
-这与"零构建"的初衷相反。折中点是只让壳层有构建，插件保持零构建——
-插件是外部页面，本来就不该依赖宿主的工具链。
+**仍然存在的分歧**：壳层与插件共享样式现在需要构建步骤（`npm run build`）。
+折中点是壳层与 `plugins/tailwind.src.css` 走构建，插件页面本身（HTML/JS）与后端保持零构建——
+插件是外部页面，本来就不该依赖宿主的工具链；共享的只是预编译好的 `plugins/tailwind.css`。
 
 ---
 

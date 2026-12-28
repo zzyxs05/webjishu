@@ -4,55 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Base64 编解码</title>
-<link rel="stylesheet" href="/plugins/plugin-base.css">
-<style>
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg-soft); }
-  .segbtn {
-    appearance: none; border: 0; background: transparent; color: var(--muted);
-    font: inherit; font-size: var(--text-sm); padding: 6px 16px; cursor: pointer;
-    transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
-  }
-  .segbtn:hover { color: var(--ink); }
-  .segbtn[aria-pressed="true"] {
-    background: var(--bg); color: var(--accent-ink); font-weight: 600;
-    box-shadow: inset 0 -2px 0 var(--accent);
-  }
-  .segbtn:focus-visible { outline-offset: -2px; }
-
-  textarea { height: 190px; }
-  #input, #output { word-break: break-all; }
-
-  .custom { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 8px; }
-  .custom-hd {
-    appearance: none; display: flex; align-items: center; gap: 6px;
-    background: transparent; border: 0; font: inherit; font-size: var(--text-sm); color: var(--muted);
-    padding: 4px 0; cursor: pointer;
-    transition: color var(--dur) var(--ease);
-  }
-  .custom-hd:hover { color: var(--ink); }
-  .custom-hd svg { transition: transform var(--dur) var(--ease); flex: none; }
-  .custom-hd[aria-expanded="true"] svg { transform: rotate(90deg); }
-  .flag {
-    font-size: var(--text-sm); color: var(--accent-ink); background: var(--accent-soft);
-    border-radius: 999px; padding: 0 9px; line-height: 1.6;
-  }
-  .flag[hidden] { display: none; }
-  .custom-body { padding: 8px 0 2px; }
-  .custom-body[hidden] { display: none; }
-  .alphabet {
-    width: 100%; font: var(--text-sm)/1.8 var(--mono);
-    color: var(--ink); background: var(--bg);
-    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
-    word-break: break-all;
-    transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
-  }
-  .alphabet:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(31, 95, 214, .16); }
-  .custom-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
-  .alpha-hint { font-size: var(--text-sm); color: var(--muted); }
-  .alpha-hint.is-error { color: var(--danger); }
-</style>
+<link rel="stylesheet" href="/plugins/tailwind.css">
 </head>
-<body>
+<body class="plugin-base64">
 <div id="app">
   <header class="hd">
     <h1>Base64 编解码</h1>

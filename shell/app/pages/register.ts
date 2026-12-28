@@ -6,6 +6,7 @@
  *
  * 提交结果按状态码分流（P62），状态码含义以 API Contract 为准，不在前端猜：
  *   201 成功 · 400 字段非法（定位到字段）· 409 id 已存在（保留输入）
+ * 样式全部使用 Tailwind 工具类。
  */
 import { Component, computed, inject, signal } from '@angular/core';
 import { form, required, minLength, maxLength, pattern, submit, FormField, FormRoot } from '@angular/forms/signals';
@@ -22,78 +23,126 @@ const PERMISSIONS = ['read:api', 'write:api', 'notify', 'storage:local'] as cons
   selector: 'app-register',
   imports: [FormField, FormRoot],
   template: `
-    <form class="form" [formRoot]="pluginForm" (submit)="save()">
-      <h1>注册插件</h1>
-      <p class="tip">
-        字段约束与 <code>contract/manifest.schema.json</code> 一致。
-        前端验证只是体验，真正的拒绝在服务端。
+    <form
+      class="flex w-full max-w-[600px] flex-col gap-4 px-8 pt-7 pb-10 max-md:px-[18px] max-md:pt-[22px] max-md:pb-9"
+      [formRoot]="pluginForm"
+      (submit)="save()"
+    >
+      <h1 class="m-0 text-[22px] font-semibold tracking-[-.01em]">注册插件</h1>
+      <p class="m-0 text-body leading-[1.6] text-muted">
+        字段约束与
+        <code class="rounded bg-side px-[5px] py-px font-mono text-sm leading-[1.5]"
+          >contract/manifest.schema.json</code
+        >
+        一致。 前端验证只是体验，真正的拒绝在服务端。
       </p>
 
-      <div class="field">
-        <label for="f-id">插件 id</label>
-        <input id="f-id" [formField]="pluginForm.id" autocomplete="off" />
-        <p class="hint">小写字母开头，只含小写字母、数字和连字符，3–32 位</p>
+      <div class="flex flex-col gap-[5px]">
+        <label class="text-sm font-medium text-muted" for="f-id">插件 id</label>
+        <input
+          class="rounded-lg border border-line bg-white px-[11px] py-[9px] text-body text-ink transition-[border-color,box-shadow] focus:border-accent focus:shadow-[0_0_0_3px_rgba(31,95,214,.16)] focus:outline-none"
+          id="f-id"
+          [formField]="pluginForm.id"
+          autocomplete="off"
+        />
+        <p class="m-0 text-sm text-faint">小写字母开头，只含小写字母、数字和连字符，3–32 位</p>
         @if (pluginForm.id().touched() && pluginForm.id().invalid()) {
-          <p class="err">{{ pluginForm.id().errors()[0].message }}</p>
+          <p class="m-0 text-sm text-bad">{{ pluginForm.id().errors()[0].message }}</p>
         }
       </div>
 
-      <div class="field">
-        <label for="f-name">展示名称</label>
-        <input id="f-name" [formField]="pluginForm.name" autocomplete="off" />
+      <div class="flex flex-col gap-[5px]">
+        <label class="text-sm font-medium text-muted" for="f-name">展示名称</label>
+        <input
+          class="rounded-lg border border-line bg-white px-[11px] py-[9px] text-body text-ink transition-[border-color,box-shadow] focus:border-accent focus:shadow-[0_0_0_3px_rgba(31,95,214,.16)] focus:outline-none"
+          id="f-name"
+          [formField]="pluginForm.name"
+          autocomplete="off"
+        />
         @if (pluginForm.name().touched() && pluginForm.name().invalid()) {
-          <p class="err">{{ pluginForm.name().errors()[0].message }}</p>
+          <p class="m-0 text-sm text-bad">{{ pluginForm.name().errors()[0].message }}</p>
         }
       </div>
 
-      <div class="field">
-        <label for="f-version">版本</label>
-        <input id="f-version" [formField]="pluginForm.version" autocomplete="off" />
-        <p class="hint">语义化版本，如 1.0.0</p>
+      <div class="flex flex-col gap-[5px]">
+        <label class="text-sm font-medium text-muted" for="f-version">版本</label>
+        <input
+          class="rounded-lg border border-line bg-white px-[11px] py-[9px] text-body text-ink transition-[border-color,box-shadow] focus:border-accent focus:shadow-[0_0_0_3px_rgba(31,95,214,.16)] focus:outline-none"
+          id="f-version"
+          [formField]="pluginForm.version"
+          autocomplete="off"
+        />
+        <p class="m-0 text-sm text-faint">语义化版本，如 1.0.0</p>
         @if (pluginForm.version().touched() && pluginForm.version().invalid()) {
-          <p class="err">{{ pluginForm.version().errors()[0].message }}</p>
+          <p class="m-0 text-sm text-bad">{{ pluginForm.version().errors()[0].message }}</p>
         }
       </div>
 
-      <div class="field">
-        <label for="f-entry">入口路径</label>
-        <input id="f-entry" [formField]="pluginForm.entry" autocomplete="off" />
-        <p class="hint">必须以 /plugins/ 开头、以 / 结尾，例如 /plugins/my-tool/</p>
+      <div class="flex flex-col gap-[5px]">
+        <label class="text-sm font-medium text-muted" for="f-entry">入口路径</label>
+        <input
+          class="rounded-lg border border-line bg-white px-[11px] py-[9px] text-body text-ink transition-[border-color,box-shadow] focus:border-accent focus:shadow-[0_0_0_3px_rgba(31,95,214,.16)] focus:outline-none"
+          id="f-entry"
+          [formField]="pluginForm.entry"
+          autocomplete="off"
+        />
+        <p class="m-0 text-sm text-faint">必须以 /plugins/ 开头、以 / 结尾，例如 /plugins/my-tool/</p>
         @if (pluginForm.entry().touched() && pluginForm.entry().invalid()) {
-          <p class="err">{{ pluginForm.entry().errors()[0].message }}</p>
+          <p class="m-0 text-sm text-bad">{{ pluginForm.entry().errors()[0].message }}</p>
         }
       </div>
 
-      <div class="field">
-        <label for="f-protocol">协议版本</label>
-        <input id="f-protocol" type="number" [formField]="pluginForm.protocolVersion" />
-        <p class="hint">内核当前只支持 1。填 2 会在服务端被拒（409）</p>
+      <div class="flex flex-col gap-[5px]">
+        <label class="text-sm font-medium text-muted" for="f-protocol">协议版本</label>
+        <input
+          class="rounded-lg border border-line bg-white px-[11px] py-[9px] text-body text-ink transition-[border-color,box-shadow] focus:border-accent focus:shadow-[0_0_0_3px_rgba(31,95,214,.16)] focus:outline-none"
+          id="f-protocol"
+          type="number"
+          [formField]="pluginForm.protocolVersion"
+        />
+        <p class="m-0 text-sm text-faint">内核当前只支持 1。填 2 会在服务端被拒（409）</p>
       </div>
 
-      <div class="field">
-        <label>权限</label>
-        <div class="checks">
+      <div class="flex flex-col gap-[5px]">
+        <label class="text-sm font-medium text-muted">权限</label>
+        <div class="flex flex-wrap gap-x-[18px] gap-y-2">
           @for (p of permissions; track p) {
-            <label><input type="checkbox" [checked]="granted().includes(p)" (change)="toggle(p)" />{{ p }}</label>
+            <label class="inline-flex items-center gap-1.5 text-body text-ink"
+              ><input
+                class="m-0 accent-accent"
+                type="checkbox"
+                [checked]="granted().includes(p)"
+                (change)="toggle(p)"
+              />{{ p }}</label
+            >
           }
         </div>
-        <p class="hint">权限是能力协商与审计依据，不是安全边界</p>
+        <p class="m-0 text-sm text-faint">权限是能力协商与审计依据，不是安全边界</p>
       </div>
 
-      <div class="field">
-        <label for="f-desc">说明</label>
-        <textarea id="f-desc" rows="2" [formField]="pluginForm.description"></textarea>
+      <div class="flex flex-col gap-[5px]">
+        <label class="text-sm font-medium text-muted" for="f-desc">说明</label>
+        <textarea
+          class="rounded-lg border border-line bg-white px-[11px] py-[9px] text-body text-ink transition-[border-color,box-shadow] focus:border-accent focus:shadow-[0_0_0_3px_rgba(31,95,214,.16)] focus:outline-none"
+          id="f-desc"
+          rows="2"
+          [formField]="pluginForm.description"
+        ></textarea>
         @if (pluginForm.description().touched() && pluginForm.description().invalid()) {
-          <p class="err">{{ pluginForm.description().errors()[0].message }}</p>
+          <p class="m-0 text-sm text-bad">{{ pluginForm.description().errors()[0].message }}</p>
         }
       </div>
 
-      <div class="row">
-        <button type="submit" [disabled]="pluginForm().invalid() || submitting()">
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          class="cursor-pointer rounded-lg border-0 bg-accent px-5 py-2.5 text-body font-semibold text-white transition-colors hover:bg-accent-ink disabled:cursor-default disabled:opacity-45 disabled:hover:bg-accent"
+          type="submit"
+          [disabled]="pluginForm().invalid() || submitting()"
+        >
           {{ submitting() ? '提交中…' : '注册' }}
         </button>
         @if (result(); as r) {
-          <p class="result" [class.ok]="r.ok" [class.bad]="!r.ok">{{ r.text }}</p>
+          <p class="m-0 text-sm" [class]="r.ok ? 'text-ok' : 'text-bad'">{{ r.text }}</p>
         }
       </div>
     </form>

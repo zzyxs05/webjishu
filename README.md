@@ -8,13 +8,14 @@
 
 ```bash
 npm install
-npm run build     # 壳层是 Angular 应用，需要先构建
+npm run build     # Angular 壳层 + 插件共享 Tailwind CSS，需要先构建
 npm start
 ```
 
 打开 http://127.0.0.1:3000/ 。需要 Node.js 24 LTS。
 
-改壳层代码后要重新 `npm run build`；改插件或服务端代码只需要重启服务。
+改壳层或 `plugins/tailwind.src.css` 后要重新 `npm run build`（或 `npm run build:css`）；
+改插件页面的 HTML/JS 或服务端代码只需要重启服务。
 
 ## 现在有什么
 
@@ -85,7 +86,11 @@ await host.request('/api/events');   // 经内核代理访问接口
 - **Node.js 24 LTS + Fastify 5**，原生 ES Modules，无 TypeScript 编译产物
   （类型靠 JSDoc + `tsc --checkJs`）
 - **壳层 Angular 22**：Standalone + Signal + Router + HttpClient + Signal Forms，有构建步骤
-- **插件零框架、零构建**：同源 `<iframe>` 里的独立页面，不依赖宿主的工具链
+- **样式 Tailwind CSS 4**：壳层模板直接写工具类（`@tailwindcss/postcss` 构建）；
+  插件用 `@apply` 语义类，Tailwind CLI 编译出共享的 `plugins/tailwind.css`（`npm run build:css`）；
+  设计令牌集中在 `design-tokens.css`
+- **插件零框架、零构建**：同源 `<iframe>` 里的独立页面，不跑自己的构建，也不依赖宿主的工具链；
+  样式只引用一份预编译的 Tailwind 产物
 - **无数据库**：`data/*.json`，临时文件 + rename 原子替换，单进程串行写队列
 - **生产依赖 2 个**：`fastify`、`@fastify/static`
 
@@ -111,18 +116,20 @@ npm test
 
 ## 文档
 
+- [`docs/requirements.md`](docs/requirements.md) — 需求规格说明（背景、用户场景、功能与非功能需求）
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — 架构说明（唯一事实来源）
 - [`docs/api-contract.md`](docs/api-contract.md) — 8 个接口的契约
 - [`contract/protocol.md`](contract/protocol.md) — 消息协议
 - [`docs/framework-comparison.md`](docs/framework-comparison.md) — NestJS 概念与本项目实现对照
-- [`docs/adr/`](docs/adr/) — 架构决策记录（0001 协议缺口修补、0002 运行时下沉）
+- [`docs/adr/`](docs/adr/) — 架构决策记录（0001 协议缺口修补、0002 运行时下沉、0003 引入 Tailwind CSS）
 
 ## 已知缺口
 
 写在前面比被问到再解释要好：
 
-- **壳层需要构建。** 壳层是 Angular 应用，改代码后要 `npm run build`；插件和后端不用。
-  这是为了对齐课程技术路线（D-01）付出的代价，详见 `docs/ARCHITECTURE.md` §13。
+- **壳层与样式需要构建。** 壳层是 Angular 应用，改代码后要 `npm run build`；
+  插件共享样式由 Tailwind CLI 从 `plugins/tailwind.src.css` 编译出 `plugins/tailwind.css`（`npm run build:css`）。
+  后端与插件页面的 HTML/JS 不用构建。这是为了对齐课程技术路线（D-01）付出的代价，详见 `docs/ARCHITECTURE.md` §13。
 - **没有数据库。** 存储是 JSON 文件 + 串行写队列，够当前规模用，但没有事务、没有索引。
 - **没有自动备份。** `data/` 误删只能手工恢复。
 - **插件权限不是安全边界。** 同源 iframe 拦不住插件直接 `fetch`。真正的边界在服务端。

@@ -4,23 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JSON 格式化</title>
-<link rel="stylesheet" href="/plugins/plugin-base.css">
-<style>
-  .field { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--muted); }
-  select {
-    font: inherit; font-size: var(--text-sm); color: var(--ink); background: var(--bg);
-    border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px;
-    transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
-  }
-  select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(31, 95, 214, .16); }
-
-  .state { font-size: var(--text-sm); color: var(--muted); }
-  .state.ok { color: var(--ok); }
-  .state.bad { color: var(--danger); }
-  textarea { height: 220px; }
-</style>
+<link rel="stylesheet" href="/plugins/tailwind.css">
 </head>
-<body>
+<body class="plugin-json-fmt">
 <div id="app">
   <header class="hd"><h1>JSON 格式化</h1></header>
 

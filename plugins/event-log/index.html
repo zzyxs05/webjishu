@@ -4,44 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>插件事件台</title>
-<link rel="stylesheet" href="/plugins/plugin-base.css">
-<style>
-  .badge {
-    font-size: var(--text-sm); padding: 2px 10px; border-radius: 999px;
-    color: var(--accent-ink); background: var(--accent-soft);
-  }
-  .badge.off { color: var(--muted); background: #e9edf2; }
-  .badge.bad { color: var(--danger); background: var(--danger-soft); }
-
-  .meta { font-size: var(--text-sm); color: var(--muted); margin-bottom: 8px; }
-
-  .list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-  .ev {
-    display: flex; align-items: baseline; gap: 10px;
-    padding: 7px 4px; border-bottom: 1px solid var(--line);
-    font-size: var(--text-sm);
-  }
-  .ev-time { flex: none; width: 72px; color: var(--faint); font-variant-numeric: tabular-nums; }
-  .ev-type {
-    flex: 1 1 auto; min-width: 0; font: var(--text-sm)/1.6 var(--mono);
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  .ev-pid {
-    flex: none; width: 96px; text-align: right; color: var(--muted);
-    font: var(--text-sm)/1.6 var(--mono);
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  .ev-error .ev-type { color: var(--danger); }
-  .ev-warn .ev-type { color: var(--warn); }
-
-  .empty { padding: 22px 4px; color: var(--faint); font-size: var(--text-sm); text-align: center; }
-
-  @media (max-width: 480px) {
-    .ev-pid { width: 76px; }
-  }
-</style>
+<link rel="stylesheet" href="/plugins/tailwind.css">
 </head>
-<body>
+<body class="plugin-event-log">
 <div id="app">
   <header class="hd"><h1>插件事件台</h1></header>
 

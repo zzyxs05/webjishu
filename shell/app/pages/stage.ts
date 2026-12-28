@@ -3,6 +3,7 @@
  *
  * 四种请求状态都有界面表达（第五章 P50）：loading / error / empty / ready。
  * 装载失败不白屏——内核继续可用，侧栏还在，用户可以换一个插件。
+ * 样式全部使用 Tailwind 工具类。
  */
 import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -23,21 +24,23 @@ type StageState =
 @Component({
   selector: 'app-stage',
   template: `
-    <div class="stage">
+    <div class="flex min-h-0 flex-1 flex-col">
       @switch (state().kind) {
         @case ('idle') {
-          <div class="placeholder">
-            <p>从左侧选择一个插件</p>
-            <p class="ph-hint">也可以先去「注册插件」添加一个新的</p>
+          <div class="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-muted">
+            <p class="m-0 text-body">从左侧选择一个插件</p>
+            <p class="m-0 text-sm text-faint">也可以先去「注册插件」添加一个新的</p>
           </div>
         }
         @case ('loading') {
-          <div class="placeholder"><p>正在装载…</p></div>
+          <div class="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-muted">
+            <p class="m-0 text-body">正在装载…</p>
+          </div>
         }
         @case ('error') {
-          <div class="placeholder is-error">
-            <p>{{ errorText() }}</p>
-            <p class="ph-hint">{{ errorHint() }}</p>
+          <div class="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-muted">
+            <p class="m-0 text-body text-bad">{{ errorText() }}</p>
+            <p class="m-0 text-sm text-faint">{{ errorHint() }}</p>
           </div>
         }
       }
@@ -124,11 +127,10 @@ export class Stage {
   private mount(id: string, manifest: Manifest): void {
     const host = this.hostRef().nativeElement;
     const iframe = document.createElement('iframe');
-    iframe.className = 'stage-frame';
+    iframe.className = 'block h-[320px] w-full flex-none border-0 bg-white';
     iframe.title = manifest.name;
     // 同源 iframe：便于 postMessage 与高度回传；sandbox 只防误伤，不是安全边界
     iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
-    iframe.style.height = '320px';
 
     // 先建桥再设 src：否则插件可能在监听器挂上之前就发出 plugin:ready
     this.bridge = createBridge(iframe, { id, manifest }, {
