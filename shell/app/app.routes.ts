@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { Stage } from './pages/stage';
 import { Register } from './pages/register';
+import { Home } from './pages/home';
 
 /**
  * 视图切换交给路由，不是靠一个 selectedId 变量。
@@ -12,7 +13,7 @@ import { Register } from './pages/register';
  * 所以壳层用 `/view/:id`。
  */
 export const routes: Routes = [
-  { path: '', component: Stage },
+  { path: '', component: Home },
   { path: 'view/:id', component: Stage },
   { path: 'register', component: Register },
   { path: '**', redirectTo: '' },

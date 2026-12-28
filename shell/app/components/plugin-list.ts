@@ -40,7 +40,7 @@ import { PluginRecord } from '../services/plugin.service';
           </button>
         </li>
       } @empty {
-        <li class="plugin-item"><span class="p-ver">还没有插件</span></li>
+        <li class="plugin-item"><span class="plugin-empty">还没有插件</span></li>
       }
     </ul>
   `,
@@ -73,7 +73,7 @@ export class PluginList {
 
   titleOf(row: PluginRecord): string {
     if (row.state === 'error') return '该插件处于 error 状态，需先移除后重新注册';
-    return row.enabled ? `${row.id} · 可拖动排序` : `${row.id} · 点击启用`;
+    return row.enabled ? `${row.id} · 可拖动排序，Alt+↑/↓ 调整位置` : `${row.id} · 点击启用`;
   }
 
   onClick(row: PluginRecord): void {

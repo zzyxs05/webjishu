@@ -41,15 +41,23 @@ function boot() {
   const refreshBtn = /** @type {HTMLButtonElement} */ ($('refresh'));
 
   let busy = false;
+  let initialized = false;
   let canRead = false;
   let timer = 0;
 
   const host = createHost({
     root: app,
     onInit: (payload) => {
+      initialized = true;
       canRead = (payload.permissions ?? []).includes('read:api');
       setBadge();
-      if (!canRead) showError('内核未授予 read:api，无法读取事件。');
+      if (!canRead) {
+        showError('内核未授予 read:api，无法读取事件。');
+        return;
+      }
+      // 初始请求等权限确认后再发，避免 shell:init 到达前误报"未授予"
+      showError('');
+      void load();
     },
     onTeardown: () => window.clearInterval(timer),
   });
@@ -67,6 +75,11 @@ function boot() {
   function setBadge() {
     if (!embedded) {
       badgeEl.textContent = '直连（独立运行）';
+      badgeEl.className = 'badge off';
+      return;
+    }
+    if (!initialized) {
+      badgeEl.textContent = '检测中';
       badgeEl.className = 'badge off';
       return;
     }
@@ -150,6 +163,7 @@ function boot() {
 
   host.start();
   setBadge();
-  void load();
+  // 独立打开时不会收到 shell:init，直接走直连请求
+  if (!embedded) void load();
   startAuto();
 }

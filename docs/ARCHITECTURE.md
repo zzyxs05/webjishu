@@ -93,7 +93,7 @@ OpenAPI 工具链、API Gateway / 服务网格。
 |---|---|---|
 | 运行时 | Node.js 24 LTS | 第六章 P10 指定的课程基线 |
 | 语言 | JavaScript（ES2022，ESM） | 不混用 CommonJS |
-| 类型检查 | JSDoc + `// @ts-check` + `tsc --noEmit --checkJs` | 用类型检查的能力，不引入编译产物 |
+| 类型检查 | 服务端：JSDoc + `// @ts-check`；壳层：TypeScript（`ng build` 编译检查） | 服务端不引入编译产物；壳层由 Angular 构建链处理 |
 | 包管理 | npm | 提交 lockfile |
 | HTTP 框架 | Fastify 5 | 课程指定路线的后端部分 |
 | 校验 | JSON Schema（Fastify 内置 ajv） | 输入用 request schema，输出用 response schema |
@@ -104,7 +104,9 @@ OpenAPI 工具链、API Gateway / 服务网格。
 | 测试 | `node:test` + `node:assert/strict` | 接口测试用 `fastify.inject()` |
 
 **依赖预算**：生产依赖上限 5 个，当前 2 个（`fastify`、`@fastify/static`）。
-禁止引入前端框架、UI 组件库、CSS 框架、数据库客户端、构建工具、外部 CDN。
+devDependencies 仅保留壳层构建所需的 `@angular/cli`、`@angular/build`、`typescript`；
+禁止引入 UI 组件库、CSS 框架、数据库客户端、外部 CDN。壳层构建链不得扩散到插件——
+插件保持零构建。
 
 ---
 
@@ -144,10 +146,12 @@ webjishu/
 │  ├─ styles.css               全局样式
 │  ├─ app/
 │  │  ├─ main.ts               bootstrapApplication
+│  │  ├─ app.config.ts         zoneless、Router、HttpClient 配置
 │  │  ├─ app.ts                根组件：顶栏 + 侧栏 + router-outlet + 底栏
 │  │  ├─ app.routes.ts         / 、/view/:id 、/register
-│  │  ├─ core/bridge.ts        postMessage 桥（协议实现，只有这一份）
+│  │  ├─ core/bridge.ts        postMessage 桥与权限夹紧（协议实现只有这一份）
 │  │  ├─ components/plugin-list.ts   侧栏列表（input / output）
+│  │  ├─ pages/home.ts         首页：按侧栏偏好排序的插件清单与启用入口
 │  │  ├─ pages/stage.ts        画布：按路由参数装载插件
 │  │  ├─ pages/register.ts     Signal Form 注册插件
 │  │  └─ services/{plugin.service,shell-state}.ts
@@ -162,7 +166,9 @@ webjishu/
 │  ├─ routes/{plugins,events,health}.js   HTTP 边界
 │  ├─ services/plugins.js      业务规则（状态机、唯一性、协议判定）
 │  └─ store/{read,write}.js    数据访问（Repository 角色）
-├─ plugins/{base64,event-log,json-fmt,regex,text-clean,timestamp}/
+├─ plugins/
+│  ├─ plugin-base.css          插件共享基础样式
+│  └─ {base64,event-log,json-fmt,regex,text-clean,timestamp}/
 ├─ tests/{contract,service,store,api}.test.js
 ├─ docs/{ARCHITECTURE.md,api-contract.md,framework-comparison.md,adr/}
 └─ data/                       运行时状态，不提交
@@ -193,7 +199,7 @@ HTTP 直接测试，`tests/service.test.js` 就是这么用的。
 1. 内核启动，`GET /api/plugins` 拉列表；
 2. 用户点某个插件；若未启用，先 `PATCH` 启用；
 3. `GET /api/plugins/:id/manifest` 重新拉原始清单，过 `validate.js` 与版本判定，失败则拒载；
-4. `loader.js` 创建 `<iframe src="{entry}">`，**先挂消息桥再设 src**；
+4. `pages/stage.ts` 创建 `<iframe src="{entry}">`，**先 `createBridge` 挂消息桥再设 src**；
 5. 插件发 `plugin:ready`；3 秒内没收到就销毁 iframe 并记 `plugin.load_failed`；
 6. 内核回 `shell:init`，带协议版本、已授予权限、存储前缀；
 7. 运行期：插件发 `plugin:resize` / `plugin:notify` / `plugin:request` / `plugin:error`；内核发 `shell:ping`；
@@ -217,7 +223,7 @@ HTTP 直接测试，`tests/service.test.js` 就是这么用的。
 **Plugin 注册项**：`id`（唯一，`^[a-z][a-z0-9-]{2,31}$`）、`manifest`（原始清单，只读）、
 `state`（见 §5.2）、`registeredAt` / `lastLoadedAt`（ISO 8601）、`failCount`（连续装载失败次数）。
 
-`enabled` **不入库**，恒由 `state === 'enabled'` 派生（`server/routes/plugins.js` 的 `view()`）。
+`enabled` **不入库**，恒由 `state === 'enabled'` 派生（`server/services/plugins.js` 的 `toView()`）。
 两个字段各存一份就必须保证永远同步，而人总会漏。
 
 **Event 运行事件**：`id`（UUID）、`type`（见 §10.2）、`pluginId`（可空）、`level`
@@ -329,11 +335,11 @@ registered ──validate──▶ validated ──enable──▶ enabled ⇄ d
 
 | 情况 | 处理 | 用户可见 |
 |---|---|---|
-| manifest 不存在 | 跳过，记 `manifest.missing` | 不出现 |
-| manifest 校验失败 | 标 `error`，记 `manifest.invalid` | 显示不可用 |
-| 协议不匹配 | 拒载，记 `protocol.mismatch` | 显示版本不兼容 |
+| manifest 不存在 | 扫描时跳过，不登记 | 不出现 |
+| manifest 校验失败（启动扫描） | 跳过该目录，记 `manifest.invalid` | 不出现，不影响其他插件 |
+| 协议不匹配 | 扫描跳过 / 注册返回 409 / 启用时转 `error`，记 `protocol.mismatch` | 显示不可用 |
 | 3 秒内未 `ready` | 销毁 iframe，记 `plugin.load_failed` | 显示加载失败，可重试 |
-| 插件运行中报错 | 捕获 `plugin:error`，记事件 | 当前插件降级，内核不受影响 |
+| 插件运行中报错 | 内核记 `plugin.runtime_error` 并降到控制台警告 | 当前插件降级，内核不受影响 |
 | 连续 3 次未回心跳 | 记 `plugin.runtime_error`，标不健康 | **不销毁**——长任务可能只是暂时不回话 |
 
 **I3 的验收标准**：任意一个插件崩溃，内核页面不得白屏、不得丢失其他插件的状态。
@@ -408,7 +414,7 @@ HTTP 请求 → 路由 schema → 业务约束 → 落盘
 
 iframe 同源（`src` 指向 `/plugins/…`）便于 postMessage 与高度回传；`sandbox` 设为
 `allow-scripts allow-same-origin`，只用来阻止顶层跳转与表单提交；`entry` 必须在 `/plugins/` 下，
-防止指向任意路径；静态托管只挂 `plugins/`、`contract/`、`shell/` 三处，
+防止指向任意路径；静态托管只挂 `plugins/`、`contract/`、`shell/dist/browser` 三处，
 `docs/`、`tests/`、`data/` 一律不对外。
 
 ### 8.4 错误与日志
@@ -484,6 +490,7 @@ Fastify 内置 pino，每行一条 JSON。路由里优先用 `request.log`，
 | `manifest.invalid` | error | 清单校验失败 |
 | `protocol.mismatch` | error | 版本不兼容 |
 | `plugin.runtime_error` | error | 插件自报异常或心跳失败 |
+| `api.request` | info | 协议常量预留，当前内核未写入事件文件 |
 
 事件文件最多保留 500 条，超出丢弃最旧的。
 
@@ -506,7 +513,7 @@ Fastify 内置 pino，每行一条 JSON。路由里优先用 `request.log`，
 
 ## 11. 测试与验收
 
-### 11.1 三层
+### 11.1 四类用例
 
 | 文件 | 范围 | 手段 |
 |---|---|---|

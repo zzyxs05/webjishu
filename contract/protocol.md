@@ -37,7 +37,7 @@
 - 消息体必须是纯 JSON。
 
 **关于 256 KB**：这条规则最初只在文档里写着，代码里没人查。一个插件上报 2MB 的 resize
-就能把内核主线程卡住。`shell/core/bridge.js` 现在在读取 `data` 之后、`switch` 之前做了字节数检查。
+就能把内核主线程卡住。`shell/app/core/bridge.ts` 现在在读取 `data` 之后、`switch` 之前做了字节数检查。
 
 ---
 
@@ -109,7 +109,7 @@
 500ms 是给插件收尾的窗口，不是保证。插件不得依赖该窗口完成持久化。
 
 **调用方必须等这个窗口走完再摘 iframe。** `bridge.teardown()` 返回 Promise，
-`shell/app.js` 里是 `await active.bridge.teardown()` 之后才 mount 下一个插件。
+`shell/app/pages/stage.ts` 的 `unmount()` 里是 `await this.bridge.teardown()` 之后才移除 iframe。
 最初写成了"发完通知立刻换 iframe"，500ms 成了摆设，插件根本收不到 `shell:teardown`。
 
 ---

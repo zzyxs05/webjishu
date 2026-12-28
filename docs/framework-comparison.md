@@ -22,7 +22,7 @@
 | Provider / 依赖注入 | 直接 import | `server/services/plugins.js` | 本项目没有 DI 容器。服务是普通模块，靠 import 拿到。代价是没法在测试里替换实现，收益是没有运行时反射、不需要装饰器支持 |
 | Middleware | Hook | `app.js` 的 `setErrorHandler` / `setNotFoundHandler` | NestJS 中间件在路由处理前调用、能拿到 `next()`；Fastify 的 Hook 阶段更细（onRequest / preParsing / preValidation / preHandler / onSend / onResponse） |
 | Pipe（转换 + 验证） | JSON Schema | `contract/manifest.schema.json`、`server/routes/*.js` | 两者都在 Handler 之前拦参数。NestJS 的 Pipe 是类，可以写异步逻辑；Fastify 的 Schema 是声明式的，**不能查库**——这反而是好事，第六章 P32 说在 Validator 里查库会扩大 DoS 面 |
-| Guard（授权） | `shell/core/guard.js` | 内核侧 | 职责相同：决定这次请求能不能往下走。本项目没有登录体系，Guard 只做权限协商与输入夹紧，不是安全边界（§6.5） |
+| Guard（授权） | `shell/app/core/bridge.ts` 的 `hasPermission` + 服务端路由独立校验 | 内核侧 + 服务端 | 职责相近：决定这次请求能不能往下走。本项目没有登录体系，内核侧只做代理请求的权限协商与输入夹紧，不是安全边界（§6.5）；真正的校验在每个服务端路由 |
 | Interceptor（AOP） | `onSend` / `onResponse` Hook | 未使用 | NestJS 用拦截器统一改写返回值、转换异常、做缓存。本项目的统一改写靠 Response Schema，异常映射靠全局 Error Handler，功能上覆盖了同一批需求 |
 | Exception Filter | `setErrorHandler` | `server/app.js` | NestJS 用 `@Catch()` 按异常类型分流；本项目用 `instanceof AppError` 判定业务错误，其余按 `ERROR_CODES` 查表兜底 |
 | 装饰器元数据 | JSDoc + `// @ts-check` | 全项目 | NestJS 依赖 TypeScript 装饰器；本项目是原生 ES Modules，用 JSDoc 拿类型检查能力，不引入编译产物 |

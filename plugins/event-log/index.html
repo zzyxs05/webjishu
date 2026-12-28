@@ -4,60 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>插件事件台</title>
+<link rel="stylesheet" href="/plugins/plugin-base.css">
 <style>
-  :root {
-    --bg: #fff; --bg-soft: #f7f8fa; --line: #e3e6ea; --ink: #1f2328;
-    --muted: #6b7280; --accent: #2f6feb; --accent-soft: #eef3fe;
-    --danger: #b42318; --danger-soft: #fef3f2; --ok: #067647; --warn: #b54708;
+  .badge {
+    font-size: var(--text-sm); padding: 2px 10px; border-radius: 999px;
+    color: var(--accent-ink); background: var(--accent-soft);
   }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; }
-  body { background: var(--bg); color: var(--ink);
-    font: 13px/1.6 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; padding: 16px; }
-  #app { max-width: 960px; margin: 0 auto; }
-
-  .hd { margin: 0 0 14px; text-align: center; }
-  h1 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: .2px; }
-
-  .bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
-  .btn { appearance: none; font: inherit; font-size: 12.5px; color: var(--ink);
-    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
-    padding: 6px 12px; cursor: pointer; }
-  .btn:hover { border-color: #c3c8d0; background: var(--bg-soft); }
-  .btn:disabled { opacity: .5; cursor: default; }
-  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink); cursor: pointer; user-select: none; }
-  .chk input { accent-color: var(--accent); margin: 0; }
-  .spacer { flex: 1 1 auto; }
-
-  .badge { font-size: 11px; padding: 2px 9px; border-radius: 999px; color: var(--accent); background: var(--accent-soft); }
-  .badge.off { color: var(--muted); background: var(--bg-soft); }
+  .badge.off { color: var(--muted); background: #e9edf2; }
   .badge.bad { color: var(--danger); background: var(--danger-soft); }
 
-  .meta { font-size: 11.5px; color: var(--muted); margin-bottom: 8px; }
+  .meta { font-size: var(--text-sm); color: var(--muted); margin-bottom: 8px; }
 
   .list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
   .ev {
     display: flex; align-items: baseline; gap: 10px;
-    padding: 6px 4px; border-bottom: 1px solid var(--line);
-    font-size: 12px;
+    padding: 7px 4px; border-bottom: 1px solid var(--line);
+    font-size: var(--text-sm);
   }
-  .ev-time { flex: none; width: 66px; color: #9aa1ad; font-variant-numeric: tabular-nums; }
-  .ev-type { flex: 1 1 auto; min-width: 0; font: 12px/1.6 ui-monospace, Consolas, monospace;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ev-pid { flex: none; width: 96px; text-align: right; color: var(--muted);
-    font: 11.5px/1.6 ui-monospace, Consolas, monospace;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev-time { flex: none; width: 72px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .ev-type {
+    flex: 1 1 auto; min-width: 0; font: var(--text-sm)/1.6 var(--mono);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ev-pid {
+    flex: none; width: 96px; text-align: right; color: var(--muted);
+    font: var(--text-sm)/1.6 var(--mono);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
   .ev-error .ev-type { color: var(--danger); }
   .ev-warn .ev-type { color: var(--warn); }
 
-  .empty { padding: 22px 4px; color: #a3a9b3; font-size: 12.5px; text-align: center; }
+  .empty { padding: 22px 4px; color: var(--faint); font-size: var(--text-sm); text-align: center; }
 
-  .err { margin: 10px 0 0; padding: 8px 12px; font-size: 12.5px;
-    color: var(--danger); background: var(--danger-soft); border: 1px solid #fbd5d1; border-radius: 8px; }
-  .err[hidden] { display: none; }
-
-  .tip { margin: 14px 0 0; font-size: 12px; line-height: 1.75; color: var(--muted); }
-  .tip code { font: 11.5px/1 ui-monospace, Consolas, monospace; background: #f1f3f7; padding: 1px 4px; border-radius: 3px; }
+  @media (max-width: 480px) {
+    .ev-pid { width: 76px; }
+  }
 </style>
 </head>
 <body>

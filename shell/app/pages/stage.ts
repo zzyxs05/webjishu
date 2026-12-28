@@ -93,6 +93,7 @@ export class Stage {
 
     if (!id) {
       this.shell.activeId.set(null);
+      document.title = '工作台';
       this.state.set({ kind: 'idle' });
       return;
     }
@@ -102,9 +103,11 @@ export class Stage {
     try {
       const manifest = await this.firstValue(this.api.manifest(id));
       this.shell.activeId.set(id);
+      document.title = `${manifest.name} · 工作台`;
       this.mount(id, manifest);
     } catch (err) {
       this.shell.activeId.set(null);
+      document.title = '插件不可用 · 工作台';
       const api = this.toApiError(err);
       if (api?.code === 'PLUGIN_NOT_FOUND') {
         this.state.set({ kind: 'error', text: `插件 ${id} 不存在`, hint: '它可能已被移除，回列表重新选一个' });

@@ -14,6 +14,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { PluginService, RegisterRequest, ApiError } from '../services/plugin.service';
+import { ShellState } from '../services/shell-state';
 
 const PERMISSIONS = ['read:api', 'write:api', 'notify', 'storage:local'] as const;
 
@@ -22,7 +23,7 @@ const PERMISSIONS = ['read:api', 'write:api', 'notify', 'storage:local'] as cons
   imports: [FormField, FormRoot],
   template: `
     <form class="form" [formRoot]="pluginForm" (submit)="save()">
-      <h2>注册插件</h2>
+      <h1>注册插件</h1>
       <p class="tip">
         字段约束与 <code>contract/manifest.schema.json</code> 一致。
         前端验证只是体验，真正的拒绝在服务端。
@@ -101,6 +102,13 @@ const PERMISSIONS = ['read:api', 'write:api', 'notify', 'storage:local'] as cons
 export class Register {
   private readonly api = inject(PluginService);
   private readonly router = inject(Router);
+  private readonly shell = inject(ShellState);
+
+  constructor() {
+    document.title = '注册插件 · 工作台';
+    // 注册页不属于任何插件：清掉侧栏的插件高亮，避免同时亮两项
+    this.shell.activeId.set(null);
+  }
 
   readonly permissions = PERMISSIONS;
   readonly granted = signal<string[]>([]);

@@ -98,9 +98,12 @@ export async function buildApp(options = {}) {
       });
     }
 
-    // SPA 兜底：/plugins/base64、/register 这类客户端路由刷新时也要能进应用，
+    // SPA 兜底：/view/:id、/register 这类客户端路由刷新时也要能进应用，
     // 否则用户在 F5 之后直接吃一个 404。
-    if (request.method === 'GET' && !request.url.includes('.') && reply.hasFile('index.html')) {
+    // 注意不能用 reply.hasFile：那是 @fastify/static v8 之前的 API，v10 已移除，
+    // 直接调会在 404 处理里抛 TypeError，把兜底变成 500。
+    const shellIndex = join(ROOT, 'shell/dist/browser/index.html');
+    if (request.method === 'GET' && !request.url.includes('.') && existsSync(shellIndex)) {
       return reply.sendFile('index.html');
     }
 

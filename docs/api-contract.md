@@ -143,9 +143,9 @@
 
 **校验顺序**（必须照此执行）：
 
-1. 路由层 schema（`contract/manifest.schema.json`，由 Fastify + ajv 执行）→ 失败 `400 MANIFEST_INVALID`
-2. 业务层：`id` 是否已存在 → 冲突 `409 PLUGIN_ID_CONFLICT`
-3. 协议层：`version.js` 判定 `protocolVersion` → 不支持 `409 PROTOCOL_MISMATCH`
+1. 路由层 schema（`contract/manifest.schema.json`，由 Fastify + ajv 执行）与 `validate.js` 校验形状 → 失败 `400 MANIFEST_INVALID`
+2. 协议层：`version.js` 判定 `protocolVersion` → 不支持 `409 PROTOCOL_MISMATCH`
+3. 业务层：落盘的同一个队列任务里查重 → `id` 已存在 `409 PLUGIN_ID_CONFLICT`
 
 **201** + `Location: /api/plugins/base64`，响应体为注册项，`state` 恒为 `"validated"`。
 
@@ -236,6 +236,7 @@
 | `/` | `shell/dist/browser/index.html`（Angular 构建产物） |
 | `/view/:id`、`/register` | 同上，客户端路由由 SPA 兜底返回 index.html |
 | `/plugins/<id>/` | `plugins/<id>/index.html`（插件页面，无构建） |
+| `/plugins/plugin-base.css` | `plugins/plugin-base.css`（插件共享基础样式） |
 | `/contract/*` | `contract/`（插件需要 import `messages.js` 与 `runtime.js`） |
 
 壳层是 Angular 应用，托管的是 `shell/dist/browser/`。构建产物缺失时这一处静态挂载会被跳过

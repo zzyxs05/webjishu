@@ -38,6 +38,9 @@ export class ShellState {
 
   readonly collapsed = signal<boolean>(readJson<boolean>(COLLAPSE_KEY, false));
 
+  /** 手机端抽屉：桌面宽度下无作用 */
+  readonly drawerOpen = signal(false);
+
   setOrder(ids: string[]): void {
     this.order.set(ids);
     writeJson(ORDER_KEY, ids);
@@ -47,6 +50,14 @@ export class ShellState {
     const next = !this.collapsed();
     this.collapsed.set(next);
     writeJson(COLLAPSE_KEY, next);
+  }
+
+  toggleDrawer(): void {
+    this.drawerOpen.update((open) => !open);
+  }
+
+  closeDrawer(): void {
+    if (this.drawerOpen()) this.drawerOpen.set(false);
   }
 
   /** 按偏好排序；不在偏好里的（新装的插件）保持注册顺序排在最后 */
